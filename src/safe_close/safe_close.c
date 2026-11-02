@@ -18,40 +18,55 @@
 #include <stdlib.h>
 #include <string.h>
 
-char* errors[]={
+const char* errors[]={
     "TEST ERROR: Not a real error but just a debug feature.\0",
     "UKNOWN COMMAND: This command is not defined. Try checking --help.\0",
+    "ERROR: No argument was passed to the program. Try checking --help \0",
+    "ERROR: The confing file is wrongly formatted please check the documentation\0",
+    "ERROR: The buffer size should be an integer. Please check --help for more informations\0",
+    "ERROR: The inline value should be either True or False. Please check --help for more informations\0",
+    "ERROR: The line size should be an integer. Please check --help for more informations\0",
+    "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations\0",
     "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 
 __attribute__((constructor))
 void begin_exit(){                                   // Debug tool to understand if the function has be correctly inisialised 
+    #ifdef DEBUG
     printf("[SAFE_CLOSE] safe_exit module has been initialised\n");
     #ifndef GARBAGE
     printf("[SAFE_CLOSE] Warning: the module has been initialised without the garbage module\n");
     #endif
-    printf("\n");
+    #endif
 }
 
 void s_exit(int exit_code){                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
     #ifdef GARBAGE
+    #ifdef DEBUG
     fprintf(stdout, "\n\n[SAFE_CLOSE] Starting the process of removing all remaining pointers...\n");
+    #endif
     void* trash = remove_last(&garbage);
     while (trash != NULL){
+        #ifdef DEBUG
         fprintf(stdout, "Removing %p\n", trash);
+        #endif
         free(trash);
         trash = remove_last(&garbage);
     }
+    #ifdef DEBUG
     fprintf(stdout, "Removing the garbage array\n");
+    #endif
     free(garbage.array);
     #endif
 
+    #ifdef DEBUG
     fprintf(stdout, "\n[SAFE_CLOSE] Safely exiting the program from safe_exit\n");
+    #endif
     exit(exit_code);
 }
 
 void system_error_exit(char* func_name){            // Safely exit the error in case of system error by displaying on stderr the system error message
-    fprintf(stderr, "[ERROR] There was a system error in %s", func_name);
+    fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
     fprintf(stderr, "[SYSTEM ERROR]\n");
     fprintf(stderr, "%s", strerror(errno));
     s_exit(ECODE);
@@ -59,7 +74,7 @@ void system_error_exit(char* func_name){            // Safely exit the error in 
 
 void user_error_exit(char* func_name, int n_error){ // Safely exit the program in case of user error by displaying a message about the error
     int l_error = sizeof(errors)/sizeof(char*) - 1;
-    fprintf(stderr, "\n[%s] User Error:\n", func_name);
+    fprintf(stderr, "[%s] User Error:\n", func_name);
     if (n_error>l_error || n_error<0) fprintf(stderr, "%s\n", errors[l_error]);
     else fprintf(stderr, "%s\n", errors[n_error]);
     s_exit(ECODE);

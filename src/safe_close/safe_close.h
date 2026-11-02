@@ -8,7 +8,13 @@
 // Index number of user error messages
 #define TEST 0
 #define UKNOWN_COMMAND 1
-#define UKNOWN 2
+#define NO_ARGUMENT 2
+#define CONFIG_ERROR 3
+#define WRONG_BUFF_SIZE 4
+#define WRONG_INLINE 5
+#define WRONG_LINE_SIZE 6
+#define WRONG_ATTR 7
+#define UKNOWN 8
 
 // definition of the functions in the module
 void begin_exit();                                  // Debug tool to understand if the function has be correctly inisialised 

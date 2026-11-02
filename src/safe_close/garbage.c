@@ -1,3 +1,13 @@
+/*
+    Garbage Module    
+
+    This module implements a small garbage stack to collect all the pointers allocated during the execution of the file. If the safe_exit module has been linked
+    this garantees no memory leakage since all the pointers saved in garbage are them freed by the other module.
+
+    Developped by Gioele Carlani.
+    Last update 2 November 2026 (version 0.0.0).
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "safe_close.h"
@@ -8,17 +18,18 @@ stack_t garbage={NULL, 0, 0};
 __attribute__((constructor))
 void begin_garabage(void){                             // Debug tool to understand if the function has be correctly inisialised 
     c_stack(&garbage);
+    #ifdef DEBUG
     printf("[GARBAGE] garbage module has been initialised\n");
     #ifndef SAFE_CLOSE
     printf("[GARBAGE] Warning: the module has been initialised without the safe_close module\n"); // Impossibile but still worth checking
     #endif
-    printf("\n");
+    #endif
 }
 
 void c_stack(stack_t* stack){                         // Create the stack by allocating the array variable
     stack->array = malloc((size_t)(IN_SIZE*sizeof(void*)));
     if (stack->array == NULL){
-        system_error_exit("garbage module (failed to create the stack)");
+        system_error_exit("garbage module (failed to create the stack)\0");
     }
     stack->size = IN_SIZE;
     stack->end = 0;
@@ -30,7 +41,7 @@ void add_el(stack_t* stack, void* el){              // Add element in the last s
                                                                                  // by 1024
         void** temp = realloc(stack->array, (size_t)(new_size*sizeof(void*)));
         if (temp == NULL){
-            system_error_exit("gabarge module (failed to realloc the stack)");
+            system_error_exit("gabarge module (failed to realloc the stack)\0");
         }
         stack->array = temp;
         stack->size = new_size;
@@ -62,7 +73,7 @@ void remove_el_index(stack_t* stack, int i){        // Remove the element at ind
 void* s_malloc(size_t size){                       // Safely implements the malloc allocation by saving the given pointer in garbage
     void* new_ptr = malloc(size);
     if (new_ptr == NULL){
-        system_error_exit("gabarge module (failed in s_malloc)");
+        system_error_exit("gabarge module (failed in s_malloc)\0");
     }
 
     add_el(&garbage, new_ptr);
@@ -87,7 +98,7 @@ void s_free(void* ptr){                          // Safely removes an elemnt by 
 void* s_calloc(size_t num, size_t size){        // Safely implements the calloc allocation by saving the given pointer in garbage
     void* new_ptr = calloc(num, size);
     if (new_ptr == NULL){
-        system_error_exit("gabarge module (failed in s_calloc)");
+        system_error_exit("gabarge module (failed in s_calloc)\0");
     }
 
     add_el(&garbage, new_ptr);
@@ -107,7 +118,7 @@ void* s_realloc(void* ptr, size_t new_size){    // Safely implements the realloc
 
     void* new_ptr = realloc(ptr, new_size);
     if (new_ptr == NULL){
-        system_error_exit("gabarge module (failed in s_realloc)");
+        system_error_exit("gabarge module (failed in s_realloc)\0");
     }
 
     garbage.array[i] = new_ptr;
