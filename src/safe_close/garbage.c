@@ -5,7 +5,7 @@
     this garantees no memory leakage since all the pointers saved in garbage are them freed by the other module.
 
     Developped by Gioele Carlani.
-    Last update 2 November 2026 (version 0.0.0).
+    Last update 2 November 2026 (version 0.0.1).
 */
 
 #include <stdio.h>
@@ -82,7 +82,7 @@ void* s_malloc(size_t size){                       // Safely implements the mall
 
 void s_free(void* ptr){                          // Safely removes an elemnt by removing it from the garbage
     int i = -1;
-    for (i = 0; i<garbage.end; i++){
+    for (i = 0; i<garbage.end; i++){  // Probably not the best way to do it (an hashmap would be faster, by a lot)
         if (garbage.array[i] == ptr) break;
     }
 
@@ -107,7 +107,7 @@ void* s_calloc(size_t num, size_t size){        // Safely implements the calloc 
 
 void* s_realloc(void* ptr, size_t new_size){    // Safely implements the realloc allocation by saving the given pointer in garbage
     int i = -1;
-    for (i = 0; i<garbage.end; i++){
+    for (i = 0; i<garbage.end; i++){ // Probably not the best way to do it (an hashmap would be faster, by a lot)
         if (garbage.array[i] == ptr) break;
     }
 

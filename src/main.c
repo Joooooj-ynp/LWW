@@ -82,12 +82,13 @@ int main(int argc, char* argv[]){
 
     if (argc == 1){
         user_error_exit("MAIN\0", NO_ARGUMENT);
-    } 
+    } else if (strcmp(argv[1], "--help")==0 || strcmp(argv[1], "-h")==0){
+        help();
+        s_exit(SCODE);
+    }
+
     for (int i=1; i<argc; i++){ // The first argument passed is the program name
-        if (strcmp(argv[i], "--help")==0 || strcmp(argv[i], "-h")==0){
-            help();
-            s_exit(SCODE);
-        } else if (strcmp(argv[i], "--setting")==0 || strcmp(argv[i], "-s")==0){
+        if (strcmp(argv[i], "--setting")==0 || strcmp(argv[i], "-s")==0){
             i = setting(argc, argv, ++i, &buff_size, &inl, &line_size) - 1;
         } else {
             user_error_exit("MAIN\0", UKNOWN_COMMAND);

@@ -11,10 +11,10 @@
 void help(){ // Shows the -h or --help message on the stdin
     const char* msg = "Usage: lww [OPTIONS]\n\n" 
                       "This program aims to be a simple but powerful command line text editor, similar to nano or vim.\n" 
-                      "It allows to open and modify and create textual files\n\n"
+                      "It allows to open and modify and create textual files.\n\n"
                       "Options:\n"
-                      "-h or --help                                                  Prints this message\n"
-                      "-s <ATTRIBUTE> <VALUE> or --setting <ATTRIBUTE> <VALUE>       Allows the user to modify the settings values without modifying the config file\n"
+                      "-h or --help                                                  Prints this message.\n"
+                      "-s <ATTRIBUTE> <VALUE> or --setting <ATTRIBUTE> <VALUE>       Allows the user to modify the settings values without modifying the config file.\n"
                       "                                                              The possible attributes are the following:\n"
                       "                                                                - BUFFERSIZE which sets the size of the buffer used by the program (value should be an integer)\n"
                       "                                                                - INLINE if set to True the line will be save with a \\n character (value should be True or False)\n"

@@ -7,7 +7,7 @@
     The errors array should be updated with the standard message for each error in the program.
 
     Developped by Gioele Carlani.
-    Last update 2 November 2026 (version 0.0.0).
+    Last update 2 November 2026 (version 0.0.1).
 */
 
 #include "safe_close.h"
@@ -21,12 +21,12 @@
 const char* errors[]={
     "TEST ERROR: Not a real error but just a debug feature.\0",
     "UKNOWN COMMAND: This command is not defined. Try checking --help.\0",
-    "ERROR: No argument was passed to the program. Try checking --help \0",
-    "ERROR: The confing file is wrongly formatted please check the documentation\0",
-    "ERROR: The buffer size should be an integer. Please check --help for more informations\0",
-    "ERROR: The inline value should be either True or False. Please check --help for more informations\0",
-    "ERROR: The line size should be an integer. Please check --help for more informations\0",
-    "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations\0",
+    "ERROR: No argument was passed to the program. Try checking --help.\0",
+    "ERROR: The confing file is wrongly formatted please check the documentation.\0",
+    "ERROR: The buffer size should be an integer. Please check --help for more informations.\0",
+    "ERROR: The inline value should be either True or False. Please check --help for more informations.\0",
+    "ERROR: The line size should be an integer. Please check --help for more informations.\0",
+    "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
     "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 
@@ -67,7 +67,7 @@ void s_exit(int exit_code){                         // Safely exit the program b
 
 void system_error_exit(char* func_name){            // Safely exit the error in case of system error by displaying on stderr the system error message
     fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
-    fprintf(stderr, "[SYSTEM ERROR]\n");
+    fprintf(stderr, "[SYSTEM ERROR] ");
     fprintf(stderr, "%s", strerror(errno));
     s_exit(ECODE);
 }
