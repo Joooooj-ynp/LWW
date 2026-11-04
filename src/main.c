@@ -4,7 +4,7 @@
     This program aims to be a really simple but powerfull and hopefully light-weight alternative to nano or vim.
 
     Developped by Gioele Carlani.
-    Last update 2 November 2026 (version 0.0.0).
+    Last update 4 November 2026 (version 0.0.0).
 */
 #include "safe_close/garbage.h"
 #include "safe_close/safe_close.h"
@@ -14,6 +14,10 @@
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+ssize_t line_gets(char* buffer, int size, int fd);
 
 
 int main(int argc, char* argv[]){
@@ -22,24 +26,29 @@ int main(int argc, char* argv[]){
     fprintf(stdout, "[MAIN] Opening the config file\n");
     #endif
 
-    int buff_size = 0;
-    int inl = -1;
-    int line_size = 0;
+    setting_t settings = {0, 0, 0};
 
 
-    FILE* config = fopen("config/config.txt", "r");
-    if (!config) {
+    int config = open("config/config.txt", O_RDONLY);
+    if (config == -1) {
         system_error_exit("main (while opening the config file)\0");
     }
     char buffer[100] = "\0";
-    while (fgets(buffer, sizeof(buffer), config) != NULL){
+
+    ssize_t err = line_gets(buffer, sizeof(buffer), config);
+    if (err == -1){
+        close(config);
+        system_error_exit("main (while reading the config file)\0");
+    }
+
+    while (err != 0){
         buffer[strcspn(buffer, "\r\n")] = '\0';
         if (buffer == '\0') continue; // skips the empty lines
 
         char* attr = strtok(buffer, " ");
         char* value = strtok(NULL, " ");
         if (attr == NULL || value == NULL){
-            fclose(config);
+            close(config);
             user_error_exit("MAIN\0", CONFIG_ERROR);
         }
 
@@ -49,17 +58,17 @@ int main(int argc, char* argv[]){
                 *ptr = '\0';
             }
             if (!is_number(value)){
-                fclose(config);
+                close(config);
                 user_error_exit("MAIN\0", CONFIG_ERROR);
             }
-            buff_size = atoi(value);
+            settings.buff_size = atoi(value);
         } else if (strcmp(attr, "INLINE")==0){
             if (strcmp(value, "0")==0){
-                inl = 1;
+                settings.inl = 1;
             } else if (strcmp(value, "1")==0){
-                inl = 0;
+                settings.inl = 0;
             } else {
-                fclose(config);
+                close(config);
                 user_error_exit("MAIN\0", CONFIG_ERROR);
             }
         } else if (strcmp(attr, "LINESIZE")==0){
@@ -68,16 +77,22 @@ int main(int argc, char* argv[]){
                 *ptr = '\0';
             }
             if (!is_number(value)){
-                fclose(config);
+                close(config);
                 user_error_exit("MAIN\0", CONFIG_ERROR);
             }
-            line_size = atoi(value);
+            settings.line_size = atoi(value);
         } else {
-            fclose(config);
+            close(config);
             user_error_exit("MAIN\0", CONFIG_ERROR);
         }
+
+        err = line_gets(buffer, sizeof(buffer), config);
+        if (err == -1){
+            close(config);
+            system_error_exit("main (while reading the config file)\0");
+        }
     }
-    fclose(config);
+    close(config);
 
 
     if (argc == 1){
@@ -89,7 +104,7 @@ int main(int argc, char* argv[]){
 
     for (int i=1; i<argc; i++){ // The first argument passed is the program name
         if (strcmp(argv[i], "--setting")==0 || strcmp(argv[i], "-s")==0){
-            i = setting(argc, argv, ++i, &buff_size, &inl, &line_size) - 1;
+            i = setting(argc, argv, ++i, &settings) - 1;
         } else {
             user_error_exit("MAIN\0", UKNOWN_COMMAND);
         }
@@ -100,3 +115,23 @@ int main(int argc, char* argv[]){
     #endif
     s_exit(SCODE);
 } 
+
+
+ssize_t line_gets(char* buffer, int size, int fd){
+    for (int i=0; i<size; i++) buffer[i] = 0;
+    ssize_t n_read = read(fd, buffer, (size-1)); // Read does not add the /0 value
+    buffer[(size-1)] = '\0'; 
+    off_t offset = 0;
+
+    ssize_t ind = n_read - 1; // Last valid index read
+    for (ssize_t i = ind; i>0; i--){ 
+        if (buffer[(i)] == '\n'){ // I search the last \n value.
+            buffer[(i)] = '\0';
+            ind = i; 
+        }
+    }
+
+    offset = (off_t)(ind - n_read + 1);
+    lseek(fd, offset, SEEK_CUR);
+    return (ind + 1);
+}

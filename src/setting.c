@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 2 November 2026 (version 0.0.0).
+    Last update 4 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"
@@ -11,21 +11,23 @@
 #include <stdio.h>
 #include <ctype.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
 
-int setting(int argc, char** argv, int i, int* buff_size, int* inl, int* line_size){ // Answer the -s or --settings option. Sets the file passed after in the config 
-                                                                                     // file without manually modifing it. 
+int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s or --settings option. Sets the file passed after in the config 
+                                                                // file without manually modifing it. 
     for (; i<argc; i+=2){
         if (argv[i][0] == '-') break; // Another option was found
         else if (strcmp(argv[i], "BUFFERSIZE") == 0){
             if (!is_number(argv[i+1])){
                 user_error_exit("settings", WRONG_BUFF_SIZE);
             }
-            (*buff_size) = atoi(argv[i+1]);
+            settings->buff_size = atoi(argv[i+1]);
         } else if (strcmp(argv[i], "INLINE") == 0){
             if (strcmp(argv[i+1], "True")==0){
-                (*inl) = 1;
+                settings->inl = 1;
             } else if (strcmp(argv[i+1], "False")==0){
-                (*inl) = 0;
+                settings->inl = 0;
             } else {
                 user_error_exit("settings", WRONG_INLINE);
             }
@@ -33,23 +35,28 @@ int setting(int argc, char** argv, int i, int* buff_size, int* inl, int* line_si
             if (!is_number(argv[i+1])){
                 user_error_exit("Settings", WRONG_LINE_SIZE);
             }
-            (*line_size) = atoi(argv[i+1]);
+            settings->line_size = atoi(argv[i+1]);
         } else {
             user_error_exit("settings", WRONG_ATTR);
         }
     }
 
-    FILE* config = fopen("config/config.txt", "w");
-    if (!config){
+    int config = open("config/config.txt", O_WRONLY);
+    if (config == -1){
         system_error_exit("setting (while opening the config file)\0");
     }
-    fprintf(config, "BUFFERSIZE %d\nINLINE %d\nLINESIZE %d\n", (*buff_size), (*inl), (*line_size));
-    fprintf(stdout, "modified value: \n     BUFFERSIZE %d\n     INLINE %d\n     LINESIZE %d\n", (*buff_size), (*inl), (*line_size));
-    fclose(config);
+
+    int err = dprintf(config, "BUFFERSIZE %d\nINLINE %d\nLINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size); // It returns an int not a ssize_t
+    if (err == -1){
+        close(config);
+        system_error_exit("settings (while writing the config file)\0");
+    }
+    fprintf(stdout, "modified value: \n     BUFFERSIZE %d\n     INLINE %d\n     LINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size);
+    close(config);
     return i;
 }
 
-int is_number(const char* s){                                                        // Checks whether a string contains only digits.
+int is_number(const char* s){                                   // Checks whether a string contains only digits.
     if (*s == '\0') return 0;
     for (; *s; s++){
         if (!isdigit((unsigned char)*s)) return 0;
