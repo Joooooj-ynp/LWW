@@ -7,7 +7,7 @@
     The errors array should be updated with the standard message for each error in the program.
 
     Developped by Gioele Carlani.
-    Last update 2 November 2026 (version 0.0.1).
+    Last update 8 November 2026 (version 0.0.2).
 */
 
 #include "safe_close.h"
@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 const char* errors[]={
     "TEST ERROR: Not a real error but just a debug feature.\0",
@@ -31,7 +32,7 @@ const char* errors[]={
 };
 
 __attribute__((constructor))
-void begin_exit(){                                   // Debug tool to understand if the function has be correctly inisialised 
+void begin_exit(void){                                       // Debug tool to understand if the function has be correctly inisialised 
     #ifdef DEBUG
     printf("[SAFE_CLOSE] safe_exit module has been initialised\n");
     #ifndef GARBAGE
@@ -40,7 +41,13 @@ void begin_exit(){                                   // Debug tool to understand
     #endif
 }
 
-void s_exit(int exit_code){                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
+void s_exit(int exit_code, int fd){                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
+    if (fd != -1){
+        int err = close(fd);
+        if (err == -1){
+            system_error_exit("in setting (while trying to close the program)", -1); // I'll use -1 as a parameter so it doesn't try to close the same file again
+        }
+    }
     #ifdef GARBAGE
     #ifdef DEBUG
     fprintf(stdout, "\n\n[SAFE_CLOSE] Starting the process of removing all remaining pointers...\n");
@@ -65,17 +72,17 @@ void s_exit(int exit_code){                         // Safely exit the program b
     exit(exit_code);
 }
 
-void system_error_exit(char* func_name){            // Safely exit the error in case of system error by displaying on stderr the system error message
+void system_error_exit(char* func_name, int fd){            // Safely exit the error in case of system error by displaying on stderr the system error message
     fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
     fprintf(stderr, "[SYSTEM ERROR] ");
     fprintf(stderr, "%s", strerror(errno));
-    s_exit(ECODE);
+    s_exit(ECODE, fd);
 }
 
-void user_error_exit(char* func_name, int n_error){ // Safely exit the program in case of user error by displaying a message about the error
+void user_error_exit(char* func_name, int n_error, int fd){ // Safely exit the program in case of user error by displaying a message about the error
     int l_error = sizeof(errors)/sizeof(char*) - 1;
     fprintf(stderr, "[%s] User Error:\n", func_name);
     if (n_error>l_error || n_error<0) fprintf(stderr, "%s\n", errors[l_error]);
     else fprintf(stderr, "%s\n", errors[n_error]);
-    s_exit(ECODE);
+    s_exit(ECODE, fd);
 }

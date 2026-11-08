@@ -16,10 +16,13 @@
 #define WRONG_ATTR 7
 #define UKNOWN 8
 
-// definition of the functions in the module
-void begin_exit();                                  // Debug tool to understand if the function has be correctly inisialised 
-void s_exit(int exit_code);                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
-void system_error_exit(char* func_name);            // Safely exit the error in case of system error by displaying on stderr the system error message
-void user_error_exit(char* func_name, int n_error); // Safely exit the program in case of user error by displaying a message about the error
+// Errors array
+extern const char* errors[];
+
+// Definition of the functions in the module
+void begin_exit(void);                                      // Debug tool to understand if the function has be correctly inisialised 
+void s_exit(int exit_code, int fd);                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
+void system_error_exit(char* func_name, int fd);            // Safely exit the error in case of system error by displaying on stderr the system error message
+void user_error_exit(char* func_name, int n_error, int fd); // Safely exit the program in case of user error by displaying a message about the error
 
 #endif

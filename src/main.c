@@ -4,12 +4,13 @@
     This program aims to be a really simple but powerfull and hopefully light-weight alternative to nano or vim.
 
     Developped by Gioele Carlani.
-    Last update 4 November 2026 (version 0.0.0).
+    Last update 6 November 2026 (version 0.0.0).
 */
 #include "safe_close/garbage.h"
 #include "safe_close/safe_close.h"
 #include "help.h"
 #include "setting.h"
+#include "read_mode.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -27,29 +28,28 @@ int main(int argc, char* argv[]){
     #endif
 
     setting_t settings = {0, 0, 0};
+    int err = 0;
 
 
     int config = open("config/config.txt", O_RDONLY);
     if (config == -1) {
-        system_error_exit("main (while opening the config file)\0");
+        system_error_exit("main (while opening the config file)\0", -1);
     }
     char buffer[100] = "\0";
 
-    ssize_t err = line_gets(buffer, sizeof(buffer), config);
-    if (err == -1){
-        close(config);
-        system_error_exit("main (while reading the config file)\0");
+    ssize_t n_char = line_gets(buffer, sizeof(buffer), config);
+    if (n_char == -1){
+        system_error_exit("main (while reading the config file)\0", config);
     }
 
-    while (err != 0){
+    while (n_char != 0){
         buffer[strcspn(buffer, "\r\n")] = '\0';
         if (buffer == '\0') continue; // skips the empty lines
 
         char* attr = strtok(buffer, " ");
         char* value = strtok(NULL, " ");
         if (attr == NULL || value == NULL){
-            close(config);
-            user_error_exit("MAIN\0", CONFIG_ERROR);
+            user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }
 
         if (strcmp(attr, "BUFFERSIZE")==0){
@@ -58,8 +58,7 @@ int main(int argc, char* argv[]){
                 *ptr = '\0';
             }
             if (!is_number(value)){
-                close(config);
-                user_error_exit("MAIN\0", CONFIG_ERROR);
+                user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.buff_size = atoi(value);
         } else if (strcmp(attr, "INLINE")==0){
@@ -68,8 +67,7 @@ int main(int argc, char* argv[]){
             } else if (strcmp(value, "1")==0){
                 settings.inl = 0;
             } else {
-                close(config);
-                user_error_exit("MAIN\0", CONFIG_ERROR);
+                user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
         } else if (strcmp(attr, "LINESIZE")==0){
             char* ptr = strrchr(value, '\n');
@@ -77,43 +75,46 @@ int main(int argc, char* argv[]){
                 *ptr = '\0';
             }
             if (!is_number(value)){
-                close(config);
-                user_error_exit("MAIN\0", CONFIG_ERROR);
+                user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.line_size = atoi(value);
         } else {
-            close(config);
-            user_error_exit("MAIN\0", CONFIG_ERROR);
+            user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }
 
-        err = line_gets(buffer, sizeof(buffer), config);
-        if (err == -1){
-            close(config);
-            system_error_exit("main (while reading the config file)\0");
+        n_char = line_gets(buffer, sizeof(buffer), config);
+        if (n_char == -1){
+            system_error_exit("main (while reading the config file)\0", config);
         }
     }
-    close(config);
+    err = close(config);
+    if (err == -1){
+        system_error_exit("main (while closing the config file)\0", -1); // Closing the file already gave an error
+    }
 
 
     if (argc == 1){
-        user_error_exit("MAIN\0", NO_ARGUMENT);
+        user_error_exit("MAIN\0", NO_ARGUMENT, -1);
     } else if (strcmp(argv[1], "--help")==0 || strcmp(argv[1], "-h")==0){
         help();
-        s_exit(SCODE);
+        s_exit(SCODE, -1);
     }
 
     for (int i=1; i<argc; i++){ // The first argument passed is the program name
         if (strcmp(argv[i], "--setting")==0 || strcmp(argv[i], "-s")==0){
             i = setting(argc, argv, ++i, &settings) - 1;
+        } else if (strcmp(argv[i], "--read")==0 || strcmp(argv[i], "-r")==0){
+            read_mode(settings, argc, argv, i);
+            i++; // Skip the filename  
         } else {
-            user_error_exit("MAIN\0", UKNOWN_COMMAND);
+            user_error_exit("MAIN\0", UKNOWN_COMMAND, -1);
         }
     }
 
     #ifdef DEBUG
     fprintf(stdout, "[MAIN] Closing the program\n");
     #endif
-    s_exit(SCODE);
+    s_exit(SCODE, -1);
 } 
 
 
@@ -125,8 +126,8 @@ ssize_t line_gets(char* buffer, int size, int fd){
 
     ssize_t ind = n_read - 1; // Last valid index read
     for (ssize_t i = ind; i>0; i--){ 
-        if (buffer[(i)] == '\n'){ // I search the last \n value.
-            buffer[(i)] = '\0';
+        if (buffer[(int)(i)] == '\n'){ // I search the last \n value.
+            buffer[(int)(i)] = '\0';
             ind = i; 
         }
     }

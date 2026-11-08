@@ -16,11 +16,12 @@
 
 int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s or --settings option. Sets the file passed after in the config 
                                                                 // file without manually modifing it. 
+    int err = 0;
     for (; i<argc; i+=2){
         if (argv[i][0] == '-') break; // Another option was found
         else if (strcmp(argv[i], "BUFFERSIZE") == 0){
             if (!is_number(argv[i+1])){
-                user_error_exit("settings", WRONG_BUFF_SIZE);
+                user_error_exit("settings", WRONG_BUFF_SIZE, -1);
             }
             settings->buff_size = atoi(argv[i+1]);
         } else if (strcmp(argv[i], "INLINE") == 0){
@@ -29,30 +30,32 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
             } else if (strcmp(argv[i+1], "False")==0){
                 settings->inl = 0;
             } else {
-                user_error_exit("settings", WRONG_INLINE);
+                user_error_exit("settings", WRONG_INLINE, -1);
             }
         } else if (strcmp(argv[i], "LINESIZE") == 0){
             if (!is_number(argv[i+1])){
-                user_error_exit("Settings", WRONG_LINE_SIZE);
+                user_error_exit("Settings", WRONG_LINE_SIZE, -1);
             }
             settings->line_size = atoi(argv[i+1]);
         } else {
-            user_error_exit("settings", WRONG_ATTR);
+            user_error_exit("settings", WRONG_ATTR, -1);
         }
     }
 
     int config = open("config/config.txt", O_WRONLY);
     if (config == -1){
-        system_error_exit("setting (while opening the config file)\0");
+        system_error_exit("setting (while opening the config file)\0", -1); // The file didn't open
     }
 
-    int err = dprintf(config, "BUFFERSIZE %d\nINLINE %d\nLINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size); // It returns an int not a ssize_t
+    err = dprintf(config, "BUFFERSIZE %d\nINLINE %d\nLINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size); // It returns an int not a ssize_t
     if (err == -1){
-        close(config);
-        system_error_exit("settings (while writing the config file)\0");
+        system_error_exit("settings (while writing the config file)\0", config);
     }
     fprintf(stdout, "modified value: \n     BUFFERSIZE %d\n     INLINE %d\n     LINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size);
-    close(config);
+    err = close(config);
+    if (err == -1){
+        system_error_exit("settings (while closing the config file)\0", -1); // The file already failed to open
+    }
     return i;
 }
 
