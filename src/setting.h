@@ -3,7 +3,7 @@
 
 // Struct to better organize the settings parameters
 typedef struct setting_t{
-    int buff_size;
+    int n_lines;
     int inl;
     int line_size;
 } setting_t;

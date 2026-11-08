@@ -19,11 +19,11 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
     int err = 0;
     for (; i<argc; i+=2){
         if (argv[i][0] == '-') break; // Another option was found
-        else if (strcmp(argv[i], "BUFFERSIZE") == 0){
+        else if (strcmp(argv[i], "LINES") == 0){
             if (!is_number(argv[i+1])){
                 user_error_exit("settings", WRONG_BUFF_SIZE, -1);
             }
-            settings->buff_size = atoi(argv[i+1]);
+            settings->n_lines = atoi(argv[i+1]);
         } else if (strcmp(argv[i], "INLINE") == 0){
             if (strcmp(argv[i+1], "True")==0){
                 settings->inl = 1;
@@ -47,11 +47,11 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
         system_error_exit("setting (while opening the config file)\0", -1); // The file didn't open
     }
 
-    err = dprintf(config, "BUFFERSIZE %d\nINLINE %d\nLINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size); // It returns an int not a ssize_t
+    err = dprintf(config, "LINES %d\nINLINE %d\nLINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size); // It returns an int not a ssize_t
     if (err == -1){
         system_error_exit("settings (while writing the config file)\0", config);
     }
-    fprintf(stdout, "modified value: \n     BUFFERSIZE %d\n     INLINE %d\n     LINESIZE %d\n", settings->buff_size, settings->inl, settings->line_size);
+    fprintf(stdout, "modified value: \n     LINES %d\n     INLINE %d\n     LINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size);
     err = close(config);
     if (err == -1){
         system_error_exit("settings (while closing the config file)\0", -1); // The file already failed to open

@@ -16,7 +16,5 @@ typedef struct line_t{
 void read_mode(const setting_t settings, int argc, char** argv, int i);                        // Answer to the -r or --read option by displaying the provided file.
 ssize_t read_chunk(const int buff_size, const int fd, char buffer[]);                          // Read the file given as a parameter and cut it at the last space or put a "-" in the last character 
                                                                                                // if the word is bigger than the buffersize.
-line_t* format(const setting_t settings, char buffer[], int buff_size, const int fd);          // Allows to divide the buffer in lines of the specified dimension (setting.line_size). Creates a 
-                                                                                               // linked list of the consecutive lines.
 line_t* c_line_t(const setting_t settings, const int fd);                                      // Allows to create a line_t node of the linked list.
 #endif 

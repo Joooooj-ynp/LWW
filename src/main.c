@@ -52,7 +52,7 @@ int main(int argc, char* argv[]){
             user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }
 
-        if (strcmp(attr, "BUFFERSIZE")==0){
+        if (strcmp(attr, "LINES")==0){
             char* ptr = strrchr(value, '\n');
             if (ptr!=NULL){
                 *ptr = '\0';
@@ -60,7 +60,7 @@ int main(int argc, char* argv[]){
             if (!is_number(value)){
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
-            settings.buff_size = atoi(value);
+            settings.n_lines = atoi(value);
         } else if (strcmp(attr, "INLINE")==0){
             if (strcmp(value, "0")==0){
                 settings.inl = 1;

@@ -17,7 +17,7 @@ void help(){ // Shows the -h or --help message on the stdin
                       "-r <filename> or --read <filename>                            Allows to display in read mode only the given file (the file should be already an existing one)\n";
                       "-s <ATTRIBUTE> <VALUE> or --setting <ATTRIBUTE> <VALUE>       Allows the user to modify the settings values without modifying the config file.\n"
                       "                                                              The possible attributes are the following:\n"
-                      "                                                                - BUFFERSIZE which sets the size of the buffer used by the program (value should be an integer)\n"
+                      "                                                                - LINES sets the number of lines that should be displayed at once (value should be an integer)\n"
                       "                                                                - INLINE if set to True the line will be save with a \\n character (value should be True or False)\n"
                       "                                                                - LINESIZE sets the character in a line (value should be an integer)\n"
                       "\n\n"
