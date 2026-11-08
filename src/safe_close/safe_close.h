@@ -14,7 +14,8 @@
 #define WRONG_INLINE 5
 #define WRONG_LINE_SIZE 6
 #define WRONG_ATTR 7
-#define UKNOWN 8
+#define NOFILENAME 8
+#define UKNOWN 9
 
 // Errors array
 extern const char* errors[];

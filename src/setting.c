@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 4 November 2026 (version 0.0.0).
+    Last update 6 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"

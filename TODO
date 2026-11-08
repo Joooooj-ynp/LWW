@@ -1,0 +1,8 @@
+READ MODE
+I need to restyle the format function in read_mode.c because of the repeated code which may cause some errors (better to create a single function that does it). Then 
+I have to rewrite the read function in order to be able to read a fixed number of lines, no cropped line at the end. Add all the interactive part of the mode, like new
+terminal and scrolling down.
+optional: some other options such as from <line>.
+
+WRITE/CREATE MODE
+everything to do.

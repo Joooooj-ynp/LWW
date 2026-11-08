@@ -28,6 +28,7 @@ const char* errors[]={
     "ERROR: The inline value should be either True or False. Please check --help for more informations.\0",
     "ERROR: The line size should be an integer. Please check --help for more informations.\0",
     "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
+    "ERROR: No filename was passed. Please check the --help for more informations.\0",
     "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 

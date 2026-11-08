@@ -24,7 +24,7 @@ ssize_t line_gets(char* buffer, int size, int fd);
 int main(int argc, char* argv[]){
     #ifdef DEBUG
     fprintf(stdout, "[MAIN] Initialising the Light-Weight Writer (LWW) program\n");
-    fprintf(stdout, "[MAIN] Opening the config file\n");
+    fprintf(stdout, "[MAIN] Opening the config file\n\n");
     #endif
 
     setting_t settings = {0, 0, 0};
