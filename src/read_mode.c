@@ -11,10 +11,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <ctype.h>
+//#include <ctype.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <ncurses.h>
 
+#define MAX_F(x, y) ((x) > (y)) ? (x) : (y)
 
 void read_mode(const setting_t settings, int argc, char** argv, int i){                        // Answer to the -r or --read option by displaying the provided file.
     char* filename = argv[++i]; // The next parameter should be the text filename
@@ -46,12 +48,7 @@ void read_mode(const setting_t settings, int argc, char** argv, int i){         
         curr_line = curr_line->next;
     }
 
-    curr_line = head;
-    int j=0;
-    while (curr_line!=NULL){
-        fprintf(stdout, "line %d:       %s  %d\n", j++, curr_line->line, curr_line->length);
-        curr_line = curr_line->next;
-    }
+    display(settings, head, fd, filename);
 
     if (close(fd) == -1){
         system_error_exit("in read_mode (while trying to close the given file)\0", -1);
@@ -106,4 +103,94 @@ line_t* c_line_t(const setting_t settings, const int fd){                       
     line->length = 0;
     line->chunk = 0;
     return line;
+}
+
+void display(const setting_t settings, line_t* head, const int fd, const char* fn){            // Creates the new terminal, shows the content of the file and manages key
+                                                                                               // inputs.
+    
+    SCREEN* screen = newterm(NULL, stdout, stdin); 
+    if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
+
+    set_term(screen);
+
+    cbreak();
+    noecho();
+    keypad(stdscr, TRUE);
+    int old_curs = curs_set(0);
+    refresh();
+
+    // Check the dimension of the terminal
+    int rows = 0, cols = 0;
+    getmaxyx(stdscr, rows, cols);
+    // Minimum number of rows -> 5 (header) + settings.n_lines + 2 (top and bottom) + 4 (filename) + 6 (options)
+    // Minimum number of cols -> max( 6 (left padding) + settings.line_size + 2 (left and right) + 6 (right padding), 24 (↓ or s to scrolldown) * 2)
+    if (((17 + settings.n_lines) > rows) || ((MAX_F(14+settings.line_size, 48)) > cols)) {
+        endwin();
+        ncurses_error_exit("The window is not wide enough. Please change the LINES or LINESIZE setting or open the programe in a wider window\0", fd);
+    }
+
+    // Creating the windows for a better look
+    WINDOW* header = newwin(5, cols, 0, 0);
+    WINDOW* lpad = newwin(settings.n_lines, 6, 5, 0);
+    WINDOW* text = newwin(settings.n_lines, cols-12, 5, 6);
+    WINDOW* rpad = newwin(settings.n_lines, 6, 5, (cols-6));
+    WINDOW* filename = newwin(5, cols, (5+settings.n_lines), 0);
+    WINDOW* bleft = newwin(6, cols/2, (10+settings.n_lines), 0);
+    WINDOW* bright = newwin(6, cols - cols/2, (10+settings.n_lines), cols/2);
+
+    if (header == NULL || lpad == NULL || rpad == NULL || text == NULL || filename == NULL || bleft == NULL || bright == NULL){
+        endwin();
+        ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
+    }
+
+    mvwprintw(header, 2, 4, "LWW developed by Gioele Carlani");
+    mvwprintw(text, 1, 1, "text...");
+    wattron(filename, A_REVERSE);
+    mvwprintw(filename, 2, 4, "%s", fn);
+    wattroff(filename, A_REVERSE);
+    mvwprintw(bleft, 1, 4, "q or Q  to exit");
+    mvwaddch(bleft, 2, 4, ACS_DARROW);   // ↓
+    mvwprintw(bleft, 2, 5, " or s to scrolldown");
+    mvwaddch(bright, 1, 4, ACS_UARROW);  // ↑
+    mvwprintw(bright, 1, 5, " or w to scrollup");
+
+    wborder(header, ' ', ' ', ' ', '=', ' ', ' ', '=', '='); // Separation on header
+    wborder(filename, ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
+    //box(header, 0, 0);
+    //box(lpad, 0, 0);
+    //box(text, 0, 0);
+    //box(rpad, 0, 0);
+    //box(filename, 0, 0);
+    //box(bleft, 0, 0);
+    //box(bright, 0, 0);
+
+    wnoutrefresh(header);
+    wnoutrefresh(lpad);
+    wnoutrefresh(text);
+    wnoutrefresh(rpad);
+    wnoutrefresh(filename);
+    wnoutrefresh(bleft);
+    wnoutrefresh(bright);
+
+    doupdate();
+
+    while (1){
+        int c = getch();
+
+        if (c == 'q' || c == 'Q'){
+            break;
+        }
+
+    }
+
+    delwin(header);
+    delwin(lpad);
+    delwin(text);
+    delwin(rpad);
+    delwin(filename);
+    delwin(bleft);
+    delwin(bright);
+
+    endwin();
+    delscreen(screen);
 }

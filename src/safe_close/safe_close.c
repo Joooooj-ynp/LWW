@@ -73,10 +73,15 @@ void s_exit(int exit_code, int fd){                         // Safely exit the p
     exit(exit_code);
 }
 
-void system_error_exit(char* func_name, int fd){            // Safely exit the error in case of system error by displaying on stderr the system error message
+void system_error_exit(char* func_name, int fd){            // Safely exit the program in case of system error by displaying on stderr the system error message
     fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
     fprintf(stderr, "[SYSTEM ERROR] ");
     fprintf(stderr, "%s", strerror(errno));
+    s_exit(ECODE, fd);
+}
+
+void ncurses_error_exit(char* msg, int fd){           // Safely exit the program in case of a ncurse error by displaying a message error
+    fprintf(stderr, "[ERROR] %s\n", msg);
     s_exit(ECODE, fd);
 }
 
