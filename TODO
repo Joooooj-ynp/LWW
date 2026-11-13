@@ -1,8 +1,11 @@
-READ MODE
-I need to restyle the format function in read_mode.c because of the repeated code which may cause some errors (better to create a single function that does it). Then 
-I have to rewrite the read function in order to be able to read a fixed number of lines, no cropped line at the end. Add all the interactive part of the mode, like new
-terminal and scrolling down.
-optional: some other options such as from <line>.
+## READ MODE
+- Add the 0 lines (auto adjust) and 0 linesize options
+- sell freeing doubly-linked list (cancels the head and the tail when not displayed)
+- maybe improve the use of ncurses (check how much memory it takes)
+- some reading options such from
 
-WRITE/CREATE MODE
-everything to do.
+## WRITE/CREATE MODE
+- build upon the already created functions of read_mode.c
+
+## README
+- write a simple readme (or make an ai do it)
