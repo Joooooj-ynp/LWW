@@ -8,13 +8,14 @@
 typedef struct line_t{
     char* line;           // 8 byte
     struct line_t* next;  // 8 byte
+    struct line_t* prev;  // 8 byte
     int length;           // 4 byte
     int chunk;            // 4 byte (if the line is in the first or second chunk)
-                          // Total should be 24 byte (no padding);         
+                          // Total should be 32 byte (no padding);         
 } line_t;
 
 void read_mode(const setting_t settings, int argc, char** argv, int i);                        // Answer to the -r or --read option by displaying the provided file.
-ssize_t read_chunk(const int buff_size, const int fd, char buffer[]);                          // Read the file given as a parameter and cut it at the last space or put a "-" in the last character 
+ssize_t read_chunk(const int buff_size, const int fd, line_t* line);                           // Read the file given as a parameter and cut it at the last space or put a "-" in the last character 
                                                                                                // if the word is bigger than the buffersize.
 line_t* c_line_t(const setting_t settings, const int fd);                                      // Allows to create a line_t node of the linked list.
 void display(const setting_t settings, line_t* head, const int fd, const char* fn);            // Creates the new terminal, shows the content of the file and manages key

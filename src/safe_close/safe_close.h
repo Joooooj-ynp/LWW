@@ -10,12 +10,15 @@
 #define UKNOWN_COMMAND 1
 #define NO_ARGUMENT 2
 #define CONFIG_ERROR 3
-#define WRONG_BUFF_SIZE 4
-#define WRONG_INLINE 5
-#define WRONG_LINE_SIZE 6
+#define WRONG_N_LINES_T 4
+#define WRONG_INLINE_T 5
+#define WRONG_LINE_SIZE_T 6
 #define WRONG_ATTR 7
 #define NOFILENAME 8
-#define UKNOWN 9
+#define WRONG_N_LINES 9
+#define WRONG_LINE_SIZE 10
+#define NO_LINES 11
+#define UKNOWN 12
 
 // Errors array
 extern const char* errors[];

@@ -61,6 +61,7 @@ int main(int argc, char* argv[]){
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.n_lines = atoi(value);
+            if (settings.n_lines < 1) user_error_exit("MAIN\0", CONFIG_ERROR, config);
         } else if (strcmp(attr, "INLINE")==0){
             if (strcmp(value, "0")==0){
                 settings.inl = 1;
@@ -78,6 +79,7 @@ int main(int argc, char* argv[]){
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.line_size = atoi(value);
+            if (settings.n_lines < 2) user_error_exit("MAIN\0", CONFIG_ERROR, config);
         } else {
             user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }

@@ -7,7 +7,7 @@
     The errors array should be updated with the standard message for each error in the program.
 
     Developped by Gioele Carlani.
-    Last update 8 November 2026 (version 0.0.2).
+    Last update 13 November 2026 (version 0.0.2).
 */
 
 #include "safe_close.h"
@@ -29,6 +29,9 @@ const char* errors[]={
     "ERROR: The line size should be an integer. Please check --help for more informations.\0",
     "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
     "ERROR: No filename was passed. Please check the --help for more informations.\0",
+    "ERROR: The number of lines should be at least 1.\0",
+    "ERROR: The number of character in a line should be at least 2.\0",
+    "ERROR: There was sa problem reading lines from the given file.\0",
     "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 

@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 6 November 2026 (version 0.0.0).
+    Last update 13 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"
@@ -21,24 +21,26 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
         if (argv[i][0] == '-') break; // Another option was found
         else if (strcmp(argv[i], "LINES") == 0){
             if (!is_number(argv[i+1])){
-                user_error_exit("settings", WRONG_BUFF_SIZE, -1);
+                user_error_exit("SETTINGS", WRONG_N_LINES_T, -1);
             }
             settings->n_lines = atoi(argv[i+1]);
+            if (settings->n_lines < 1) user_error_exit("SETTINGS", WRONG_N_LINES, -1);
         } else if (strcmp(argv[i], "INLINE") == 0){
             if (strcmp(argv[i+1], "True")==0){
                 settings->inl = 1;
             } else if (strcmp(argv[i+1], "False")==0){
                 settings->inl = 0;
             } else {
-                user_error_exit("settings", WRONG_INLINE, -1);
+                user_error_exit("SETTINGS", WRONG_INLINE_T, -1);
             }
         } else if (strcmp(argv[i], "LINESIZE") == 0){
             if (!is_number(argv[i+1])){
-                user_error_exit("Settings", WRONG_LINE_SIZE, -1);
+                user_error_exit("SETTINGS", WRONG_LINE_SIZE_T, -1);
             }
             settings->line_size = atoi(argv[i+1]);
+            if (settings->line_size < 2) user_error_exit("SETTINGS", WRONG_LINE_SIZE, -1);
         } else {
-            user_error_exit("settings", WRONG_ATTR, -1);
+            user_error_exit("SETTINGS", WRONG_ATTR, -1);
         }
     }
 
