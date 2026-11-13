@@ -15,6 +15,14 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <ncurses.h>
+#define HEADER 0
+#define LPAD 1
+#define TEXT 2
+#define RPAD 3
+#define FILENAME 4
+#define BLEFT 5
+#define BRIGHT 6
+
 
 #define MAX_F(x, y) ((x) > (y)) ? (x) : (y)
 
@@ -33,20 +41,23 @@ void read_mode(const setting_t settings, int argc, char** argv, int i){         
     line_t* head = c_line_t(settings, fd);
     line_t* curr_line = head;
     for (int j=0; j < settings.n_lines && curr_line!=NULL; j++){
-        int n_char = read_chunk(settings.line_size, fd, curr_line->line);
-        if (n_char == -1){
+        ssize_t n_char = read_chunk(settings.line_size, fd, curr_line);
+        
+        if (n_char == -1){ // Read error
             system_error_exit("in read_mode (while reading the given file)\0", fd);
-        }
-        curr_line->length = n_char;
-        curr_line->chunk = j + 1;
-
-        if (n_char == 0){ // End of the file
+        } else if (n_char == 0){ // End of the file
             curr_line->next = NULL;
             break;
         }
 
-        curr_line->next = (j < (settings.n_lines - 1)) ? c_line_t(settings, fd) : NULL;
-        curr_line = curr_line->next;
+        if (j < (settings.n_lines - 1)){
+            curr_line->next = c_line_t(settings, fd);
+            curr_line->next->prev = curr_line;
+            curr_line = curr_line->next;
+        } else {
+            curr_line->next = NULL;
+            curr_line = NULL;
+        }
     }
 
     display(settings, head, fd, filename);
@@ -56,47 +67,50 @@ void read_mode(const setting_t settings, int argc, char** argv, int i){         
     }
 }
 
-ssize_t read_chunk(const int line_size, const int fd, line_t* line){                           // Read the file given as a parameter and cut it at the last space or put a "-" in the last character 
-                                                                                               // if the word is bigger than the buffersize
+ssize_t read_chunk(const int line_size, const int fd, line_t* line){                           // Read the file given as a parameter and cut it at the last space or put a "-" in the 
+                                                                                               // last character if the word is bigger than the buffersize
     off_t offset = 0;
     ssize_t n_char = 0;
-    n_char = read(fd, buffer, (line_size + 1));
+    line->chunk = (line->prev == NULL) ? 1 : ((line->prev->chunk) + 1);
+    n_char = read(fd, line->line, (line_size + 1));
+    if (n_char == -1) return -1;
     ssize_t char_read = 0;
-
-    if (n_char < line_size + 1) { // Reached the end of the file
-        return n_char;
-    };
 
     ssize_t index = 0;
     int last_space = 0;
     for (index; index < n_char; index++){
-        if (buffer[(int)(index)] == ' '){
+        if (line->line[(int)(index)] == ' '){
             last_space = index;          // The index of the last space
-        } else if (buffer[(int)(index)] == '\n'){
-            buffer[(int)(index)] = '\0'; // The first '\n becomes the end of line
+        } else if (line->line[(int)(index)] == '\n'){
+            line->line[(int)(index)] = '\0'; // The first '\n becomes the end of line
             break;
         }
     }
 
     if (index == n_char){ // Case with no \n
+        if (n_char < (line_size + 1)){ // End of file reached
+            line->length = n_char;
+            return n_char;
+        }
         index--;
         if (last_space == 0) {
-            buffer[(int)(index-1)] = '-';
-            buffer[(int)(index)] = '\0';
+            line->line[(int)(index-1)] = '-';
+            line->line[(int)(index)] = '\0';
             index = index - 2;
             char_read = index + 1; 
         } else {
-            buffer[(int)(last_space)] = '\0';
+            line->line[(int)(last_space)] = '\0';
             index = last_space;
-            char_read = index; // I don't count the space
+            char_read = index; 
         }
     } else {
-        char_read = index - 1;  // I don't coun't the new_line (the index is always one bigger than the end)
+        char_read = index - 1;  
     }
 
     offset = (off_t)(index - n_char + 1);
     lseek(fd, offset, SEEK_CUR);
 
+    line->length = char_read;
     return char_read;
 }
 
@@ -113,8 +127,9 @@ line_t* c_line_t(const setting_t settings, const int fd){                       
 
 void display(const setting_t settings, line_t* head, const int fd, const char* fn){            // Creates the new terminal, shows the content of the file and manages key
                                                                                                // inputs.
-    line_t *curr = NULL, *start = NULL, *next = NULL;
+    line_t *curr = NULL, *start = head;
     SCREEN* screen = newterm(NULL, stdout, stdin); 
+    WINDOW* windows[7] = {NULL};
     if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
 
     set_term(screen);
@@ -137,31 +152,40 @@ void display(const setting_t settings, line_t* head, const int fd, const char* f
     }
 
     // Creating the windows for a better look
-    WINDOW* header = newwin(5, cols, 0, 0);
-    WINDOW* lpad = newwin(settings.n_lines+2, 6, 5, 0);
-    WINDOW* text = newwin(settings.n_lines+2, cols-12, 5, 6);
-    WINDOW* rpad = newwin(settings.n_lines+2, 6, 5, (cols-6));
-    WINDOW* filename = newwin(5, cols, (7+settings.n_lines), 0);
-    WINDOW* bleft = newwin(6, cols/2, (12+settings.n_lines), 0);
-    WINDOW* bright = newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
+    windows[HEADER]= newwin(5, cols, 0, 0);
+    windows[LPAD]= newwin(settings.n_lines+2, 6, 5, 0);
+    windows[TEXT]= newwin(settings.n_lines+2, cols-12, 5, 6);
+    windows[RPAD]= newwin(settings.n_lines+2, 6, 5, (cols-6));
+    windows[FILENAME]= newwin(5, cols, (7+settings.n_lines), 0);
+    windows[BLEFT]= newwin(6, cols/2, (12+settings.n_lines), 0);
+    windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
 
-    if (header == NULL || lpad == NULL || rpad == NULL || text == NULL || filename == NULL || bleft == NULL || bright == NULL){
+    for (int i = 0; i < 7; i++){
+        if (windows[i]!=NULL) continue;
         endwin();
+        delscreen(screen);
         ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
     }
 
-    mvwprintw(header, 2, 4, "LWW developed by Gioele Carlani");
-    wattron(filename, A_REVERSE);
-    mvwprintw(filename, 2, 4, "%s", fn);
-    wattroff(filename, A_REVERSE);
-    mvwprintw(bleft, 1, 4, "q or Q  to exit");
-    mvwaddch(bleft, 2, 4, ACS_DARROW);   // ↓
-    mvwprintw(bleft, 2, 5, " or s to scrolldown");
-    mvwaddch(bright, 1, 4, ACS_UARROW);  // ↑
-    mvwprintw(bright, 1, 5, " or w to scrollup");
+    mvwprintw(windows[HEADER], 2, 4, "LWW developed by Gioele Carlani");
+    mvwprintw(windows[BLEFT], 1, 4, "q or Q  to exit");
+    mvwaddch(windows[BLEFT], 2, 4, ACS_DARROW);   // ↓
+    mvwprintw(windows[BLEFT], 2, 5, " or s to scrolldown");
+    mvwaddch(windows[BRIGHT], 1, 4, ACS_UARROW);  // ↑
+    mvwprintw(windows[BRIGHT], 1, 5, " or w to scrollup");
+    wattron(windows[FILENAME], A_REVERSE);
+    mvwprintw(windows[FILENAME], 2, 4, "%s", fn);
+    wattroff(windows[FILENAME], A_REVERSE);
 
-    wborder(header, ' ', ' ', ' ', '=', ' ', ' ', '=', '='); // Separation on header
-    wborder(filename, ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
+    wborder(windows[FILENAME], ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
+    wborder(windows[HEADER], ' ', ' ', ' ', '=', ' ', ' ', '=', '='); // Separation on header
+
+    wnoutrefresh(windows[HEADER]);
+    wnoutrefresh(windows[FILENAME]);
+    wnoutrefresh(windows[BLEFT]);
+    wnoutrefresh(windows[BRIGHT]);
+
+    doupdate();
 
     // To check if the windows are working
     //box(header, 0, 0);
@@ -173,137 +197,119 @@ void display(const setting_t settings, line_t* head, const int fd, const char* f
     //box(bright, 0, 0);
 
     // Printing text
-    curr = head;
-    next = head;
-    start = head;
-    int i = 1;
-    do {
-        curr = next;
-        if (curr == NULL) {
-            delwin(header);
-            delwin(lpad);
-            delwin(text);
-            delwin(rpad);
-            delwin(filename);
-            delwin(bleft);
-            delwin(bright);
-                
-            endwin();
-            delscreen(screen);
-            user_error_exit("READ_MODE", NO_LINES, fd);
-        }
-        if (curr->length == 0){
-            wattron(text, A_REVERSE);
-            mvwprintw(text, i, 1, "END OF FILE REACHED");
-            wattron(text, A_REVERSE);
-            break;
-        }
-        mvwprintw(text, i, 1, "%s", curr->line);
-        mvwprintw(lpad, i++, 1, "%d.", curr->chunk);
-        #ifdef DEBUG
-        mvwprintw(rpad, i, 1, "%d", curr->length);
-        #endif
-        next = curr->next;
-    } while (next != NULL); 
-    
-    wnoutrefresh(header);
-    wnoutrefresh(lpad);
-    wnoutrefresh(text);
-    wnoutrefresh(rpad);
-    wnoutrefresh(filename);
-    wnoutrefresh(bleft);
-    wnoutrefresh(bright);
-
-    doupdate();
+    curr = update(settings, head, fd, windows, screen);
 
     while (1){
+        werase(windows[FILENAME]);
+        wborder(windows[FILENAME], ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
+        wattron(windows[FILENAME], A_REVERSE);
+        mvwprintw(windows[FILENAME], 2, 4, "%s", fn);
+        wattroff(windows[FILENAME], A_REVERSE);
+
         int c = getch();
 
         switch (c){
             case 'q':
             case 'Q':
-                delwin(header);
-                delwin(lpad);
-                delwin(text);
-                delwin(rpad);
-                delwin(filename);
-                delwin(bleft);
-                delwin(bright);
+                for (int i = 0; i < 7; i++) delwin(windows[i]);
                     
                 endwin();
                 delscreen(screen);
                 return; // Exit the function
+
             case 's':
             case 'S':
             case KEY_DOWN: 
-                if (curr->length == 0) continue; // End of file reached
-                line_t* new_line = c_line_t(settings, fd);
-                int n_char = read_chunk(settings.line_size, fd, new_line->line);
-                if (n_char == -1){
-                    delwin(header);
-                    delwin(lpad);
-                    delwin(text);
-                    delwin(rpad);
-                    delwin(filename);
-                    delwin(bleft);
-                    delwin(bright);
 
-                    endwin();
-                    delscreen(screen);
-                    system_error_exit("in read_mode (while reading the given file)\0", fd);
-                }
-                new_line->length = n_char;
-                new_line->chunk = curr->chunk + 1;
-                new_line->next = NULL;
-                curr->next = new_line;
-                
-                // Display lines
-                werase(text);
-                werase(lpad);
-                #ifdef DEBUG
-                werase(rpad);
-                #endif 
-                start = start->next;
-                curr = start;
-                next = start;
-                i = 1;
-                do {
-                    curr = next;
-                    if (curr == NULL) {
-                        delwin(header);
-                        delwin(lpad);
-                        delwin(text);
-                        delwin(rpad);
-                        delwin(filename);
-                        delwin(bleft);
-                        delwin(bright);
+                if (curr->length == 0) continue; // End of file reached
+
+                if (curr->next == NULL){ // The next line has not been read yet
+                    line_t* new_line = c_line_t(settings, fd);
+                    new_line->prev = curr;
+                    curr->next = new_line;
+                    int n_char = read_chunk(settings.line_size, fd, new_line);
+                    if (n_char == -1){
+                        for (int i = 0; i < 7; i++) delwin(windows[i]);
 
                         endwin();
                         delscreen(screen);
-                        user_error_exit("READ_MODE", NO_LINES, fd);
+                        system_error_exit("in read_mode (while reading the given file)\0", fd);
                     }
+                }
+                
+                
+                // Display line
+                start = start->next;
+                curr = update(settings, start, fd, windows, screen);
 
-                    if (curr->length == 0){
-                        wattron(text, A_REVERSE);
-                        mvwprintw(text, i, 1, "END OF FILE REACHED");
-                        wattron(text, A_REVERSE);
-                        break;
-                    }
-                    mvwprintw(text, i, 1, "%s", curr->line);
-                    mvwprintw(lpad, i, 1, "%d.", curr->chunk);
-                    #ifdef DEBUG
-                    mvwprintw(rpad, i, 1, "%d", curr->length);
-                    #endif
-                    i++;
-                    next = curr->next;
-                } while (next != NULL); 
+                break;
+
+            case 'w':
+            case 'W':
+            case KEY_UP:
+                if (start->prev == NULL) continue;
+
+                start = start->prev;
+                curr = update(settings, start, fd, windows, screen);
+
+                break;
+
+            default: 
+                wattron(windows[FILENAME], A_REVERSE);
+                mvwprintw(windows[FILENAME], 2, 4, "Uknown key. Please press one of the key below.");
+                wattroff(windows[FILENAME], A_REVERSE);
         }
 
-        wnoutrefresh(lpad);
-        wnoutrefresh(text);
-        wnoutrefresh(rpad);
-
+        wnoutrefresh(windows[FILENAME]);
         doupdate();
 
     }
+}
+
+line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* windows[], SCREEN* screen){ // Prints the lines to the screen.
+    line_t* start = line;
+    line_t* curr = line;
+    line_t* next = line;
+
+    werase(windows[TEXT]);
+    werase(windows[LPAD]);
+    #ifdef DEBUG
+    werase(windows[RPAD]);
+    #endif 
+
+    for (int i = 1; i <= settings.n_lines; i++){
+        curr = next;
+
+        if (curr == NULL){
+            for (int j=0; j<7; j++) delwin(windows[j]);
+
+            endwin();
+            delscreen(screen);
+            user_error_exit("READ_MODE", NO_LINES, fd);
+        }
+        
+        if (curr->length == 0){
+            wattron(windows[TEXT], A_REVERSE);
+            mvwprintw(windows[TEXT], i, 1, "END OF FILE REACHED");
+            wattroff(windows[TEXT], A_REVERSE);
+            break;
+        }
+
+        mvwprintw(windows[TEXT], i, 1, "%s", curr->line);
+        mvwprintw(windows[LPAD], i, 1, "%d.", curr->chunk);
+        #ifdef DEBUG
+        mvwprintw(windows[RPAD], i, 1, "%d", curr->length);
+        #endif
+        next = curr->next;
+    }
+
+    wnoutrefresh(windows[LPAD]);
+    wnoutrefresh(windows[TEXT]);
+    #ifdef DEBUG
+    wnoutrefresh(windows[RPAD]);
+    #endif
+
+    doupdate();
+
+    return curr;
 }
