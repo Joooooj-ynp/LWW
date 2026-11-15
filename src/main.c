@@ -4,7 +4,7 @@
     This program aims to be a really simple but powerfull and hopefully light-weight alternative to nano or vim.
 
     Developped by Gioele Carlani.
-    Last update 6 November 2026 (version 0.0.0).
+    Last update 15 November 2026 (version 0.0.0).
 */
 #include "safe_close/garbage.h"
 #include "safe_close/safe_close.h"
@@ -17,6 +17,7 @@
 #include <ctype.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <errno.h>
 
 ssize_t line_gets(char* buffer, int size, int fd);
 
@@ -29,11 +30,15 @@ int main(int argc, char* argv[]){
 
     setting_t settings = {0, 0, 0};
     int err = 0;
-
-
     int config = open("config/config.txt", O_RDONLY);
+
     if (config == -1) {
-        system_error_exit("main (while opening the config file)\0", -1);
+        if (errno != ENOENT) system_error_exit("main (while opening the config file)\0", -1);
+
+        // If the file does not exist I'll try to create it with (0, 0, 0) and open it again
+        write_config(settings);
+        config = open("config/config.txt", O_RDONLY);
+        if (config == -1 ) system_error_exit("main (while opening the config file)\0", -1); // Reopen maybe create an error
     }
     char buffer[100] = "\0";
 
@@ -61,12 +66,12 @@ int main(int argc, char* argv[]){
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.n_lines = atoi(value);
-            if (settings.n_lines < 1) user_error_exit("MAIN\0", CONFIG_ERROR, config);
+            if (settings.n_lines < 0) user_error_exit("MAIN\0", CONFIG_ERROR, config);
         } else if (strcmp(attr, "INLINE")==0){
             if (strcmp(value, "0")==0){
-                settings.inl = 1;
-            } else if (strcmp(value, "1")==0){
                 settings.inl = 0;
+            } else if (strcmp(value, "1")==0){
+                settings.inl = 1;
             } else {
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
@@ -79,7 +84,7 @@ int main(int argc, char* argv[]){
                 user_error_exit("MAIN\0", CONFIG_ERROR, config);
             }
             settings.line_size = atoi(value);
-            if (settings.n_lines < 2) user_error_exit("MAIN\0", CONFIG_ERROR, config);
+            if (settings.line_size < 2 && settings.line_size != 0) user_error_exit("MAIN\0", CONFIG_ERROR, config);
         } else {
             user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }

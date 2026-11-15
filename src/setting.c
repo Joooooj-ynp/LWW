@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 13 November 2026 (version 0.0.0).
+    Last update 15 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"
@@ -24,7 +24,7 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
                 user_error_exit("SETTINGS", WRONG_N_LINES_T, -1);
             }
             settings->n_lines = atoi(argv[i+1]);
-            if (settings->n_lines < 1) user_error_exit("SETTINGS", WRONG_N_LINES, -1);
+            if (settings->n_lines < 0) user_error_exit("SETTINGS", WRONG_N_LINES, -1);
         } else if (strcmp(argv[i], "INLINE") == 0){
             if (strcmp(argv[i+1], "True")==0){
                 settings->inl = 1;
@@ -38,26 +38,15 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
                 user_error_exit("SETTINGS", WRONG_LINE_SIZE_T, -1);
             }
             settings->line_size = atoi(argv[i+1]);
-            if (settings->line_size < 2) user_error_exit("SETTINGS", WRONG_LINE_SIZE, -1);
+            if (settings->line_size < 2 && settings->line_size != 0) user_error_exit("SETTINGS", WRONG_LINE_SIZE, -1);
         } else {
             user_error_exit("SETTINGS", WRONG_ATTR, -1);
         }
     }
 
-    int config = open("config/config.txt", O_WRONLY);
-    if (config == -1){
-        system_error_exit("setting (while opening the config file)\0", -1); // The file didn't open
-    }
-
-    err = dprintf(config, "LINES %d\nINLINE %d\nLINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size); // It returns an int not a ssize_t
-    if (err == -1){
-        system_error_exit("settings (while writing the config file)\0", config);
-    }
+    write_config(*settings);
     fprintf(stdout, "modified value: \n     LINES %d\n     INLINE %d\n     LINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size);
-    err = close(config);
-    if (err == -1){
-        system_error_exit("settings (while closing the config file)\0", -1); // The file already failed to open
-    }
+    
     return i;
 }
 
@@ -67,4 +56,23 @@ int is_number(const char* s){                                   // Checks whethe
         if (!isdigit((unsigned char)*s)) return 0;
     }
     return 1;
+}
+
+int write_config(const setting_t settings){                     // Write in the config file the given values in settings.
+    int err = 0;
+    mode_t mode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH); // Permission bit set to 666 (other should be able to modify and read the file)
+    int config = open("config/config.txt", O_WRONLY | O_CREAT | O_TRUNC, mode);
+    if (config == -1){
+        system_error_exit("setting (while opening the config file)\0", -1); // The file didn't open
+    }
+
+    err = dprintf(config, "LINES %d\nINLINE %d\nLINESIZE %d\n", settings.n_lines, settings.inl, settings.line_size); // It returns an int not a ssize_t
+    if (err == -1){
+        system_error_exit("settings (while writing the config file)\0", config);
+    }
+    
+    err = close(config);
+    if (err == -1){
+        system_error_exit("settings (while closing the config file)\0", -1); // The file already failed to open
+    }
 }

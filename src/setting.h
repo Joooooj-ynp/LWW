@@ -13,5 +13,6 @@ typedef struct setting_t{
 int setting(int argc, char** argv, int i, setting_t* settings); // Answer the -s or --settings option. Sets the file passed after in the config file without manually 
                                                                 // modifing it. 
 int is_number(const char* s);                                   // Checks whether a string contains only digits.
+int write_config(const setting_t settings);                     // Write in the config file the given values in settings.
 
 #endif

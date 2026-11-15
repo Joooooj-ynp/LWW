@@ -1,5 +1,4 @@
 ## READ MODE
-- Add the 0 lines (auto adjust) and 0 linesize options
 - sell freeing doubly-linked list (cancels the head and the tail when not displayed)
 - maybe improve the use of ncurses (check how much memory it takes)
 - some reading options such from
