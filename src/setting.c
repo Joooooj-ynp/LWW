@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <errno.h>
 
 int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s or --settings option. Sets the file passed after in the config 
                                                                 // file without manually modifing it. 
@@ -23,24 +24,28 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
             if (!is_number(argv[i+1])){
                 user_error_exit("SETTINGS", WRONG_N_LINES_T, -1);
             }
-            settings->n_lines = atoi(argv[i+1]);
-            if (settings->n_lines < 0) user_error_exit("SETTINGS", WRONG_N_LINES, -1);
+            errno = 0;
+            settings->n_lines = (int)strtol(argv[i+1], NULL, 10);
+            if (settings->n_lines < 0) user_error_exit("SETTINGS\0", WRONG_N_LINES, -1);
+            if (errno != 0) system_error_exit("settings (while reading the input)\0", -1);
         } else if (strcmp(argv[i], "INLINE") == 0){
             if (strcmp(argv[i+1], "True")==0){
                 settings->inl = 1;
             } else if (strcmp(argv[i+1], "False")==0){
                 settings->inl = 0;
             } else {
-                user_error_exit("SETTINGS", WRONG_INLINE_T, -1);
+                user_error_exit("SETTINGS\0", WRONG_INLINE_T, -1);
             }
         } else if (strcmp(argv[i], "LINESIZE") == 0){
             if (!is_number(argv[i+1])){
                 user_error_exit("SETTINGS", WRONG_LINE_SIZE_T, -1);
             }
-            settings->line_size = atoi(argv[i+1]);
-            if (settings->line_size < 2 && settings->line_size != 0) user_error_exit("SETTINGS", WRONG_LINE_SIZE, -1);
+            errno = 0;
+            settings->line_size = strtol(argv[i+1], NULL, 10);
+            if (settings->line_size < 2 && settings->line_size != 0) user_error_exit("SETTINGS\0", WRONG_LINE_SIZE, -1);
+            if (errno != 0) system_error_exit("settings (while reading the input)\0", -1);
         } else {
-            user_error_exit("SETTINGS", WRONG_ATTR, -1);
+            user_error_exit("SETTINGS\0", WRONG_ATTR, -1);
         }
     }
 
