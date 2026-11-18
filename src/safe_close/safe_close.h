@@ -24,10 +24,12 @@
 extern const char* errors[];
 
 // Definition of the functions in the module
-void begin_exit(void);                                      // Debug tool to understand if the function has be correctly inisialised 
-void s_exit(int exit_code, int fd);                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
-void system_error_exit(char* func_name, int fd);            // Safely exit the program in case of system error by displaying on stderr the system error message
-void ncurses_error_exit(char* func_name, int fd);           // Safely exit the program in case of a ncurse error by displaying a message error
-void user_error_exit(char* func_name, int n_error, int fd); // Safely exit the program in case of user error by displaying a message about the error
+void begin_exit(void);                                                        // Debug tool to understand if the function has be correctly inisialised 
+void s_exit(const int exit_code, const int fd);                               // Safely exit the program by deallocating all the memory previously allocated and saved in 
+                                                                              // garbage
+void system_error_exit(const char* func_name, const int fd);                  // Safely exit the program in case of system error by displaying on stderr the system error 
+                                                                              // message
+void ncurses_error_exit(const char* func_name, const int fd);                 // Safely exit the program in case of a ncurse error by displaying a message error
+void user_error_exit(const char* func_name, const int n_error, const int fd); // Safely exit the program in case of user error by displaying a message about the error
 
 #endif

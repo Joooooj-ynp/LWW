@@ -20,33 +20,7 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
     int err = 0;
     for (; i<argc; i+=2){
         if (argv[i][0] == '-') break; // Another option was found
-        else if (strcmp(argv[i], "LINES") == 0){
-            if (!is_number(argv[i+1])){
-                user_error_exit("SETTINGS", WRONG_N_LINES_T, -1);
-            }
-            errno = 0;
-            settings->n_lines = (int)strtol(argv[i+1], NULL, 10);
-            if (settings->n_lines < 0) user_error_exit("SETTINGS\0", WRONG_N_LINES, -1);
-            if (errno != 0) system_error_exit("settings (while reading the input)\0", -1);
-        } else if (strcmp(argv[i], "INLINE") == 0){
-            if (strcmp(argv[i+1], "True")==0){
-                settings->inl = 1;
-            } else if (strcmp(argv[i+1], "False")==0){
-                settings->inl = 0;
-            } else {
-                user_error_exit("SETTINGS\0", WRONG_INLINE_T, -1);
-            }
-        } else if (strcmp(argv[i], "LINESIZE") == 0){
-            if (!is_number(argv[i+1])){
-                user_error_exit("SETTINGS", WRONG_LINE_SIZE_T, -1);
-            }
-            errno = 0;
-            settings->line_size = strtol(argv[i+1], NULL, 10);
-            if (settings->line_size < 2 && settings->line_size != 0) user_error_exit("SETTINGS\0", WRONG_LINE_SIZE, -1);
-            if (errno != 0) system_error_exit("settings (while reading the input)\0", -1);
-        } else {
-            user_error_exit("SETTINGS\0", WRONG_ATTR, -1);
-        }
+        else read_value(argv[i], argv[i+1], settings, "SETTINGS\0", -1);
     }
 
     write_config(*settings);
@@ -79,5 +53,35 @@ int write_config(const setting_t settings){                     // Write in the 
     err = close(config);
     if (err == -1){
         system_error_exit("settings (while closing the config file)\0", -1); // The file already failed to open
+    }
+}
+
+void read_value(const char* attr, const char* value, setting_t* settings, const char* func, int fd){ // Reads a saves a value from cmd line or config file
+    if (strcmp(attr, "LINES") == 0){
+        if (!is_number(value)){
+            user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_N_LINES_T, fd);
+        }
+        errno = 0;
+        settings->n_lines = (int)strtol(value, NULL, 10);
+        if (settings->n_lines < 0) user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_N_LINES, fd);
+        if (errno != 0) system_error_exit((strcmp(func, "MAIN\0") == 0)? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+    } else if (strcmp(attr, "INLINE") == 0){
+        if (strcmp(value, "True") ==0 || strcmp(value, "1") == 0){
+            settings->inl = 1;
+        } else if (strcmp(value, "False") == 0 || strcmp(value, "0") == 0){
+            settings->inl = 0;
+        } else {
+            user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_INLINE_T, fd);
+        }
+    } else if (strcmp(attr, "LINESIZE") == 0){
+        if (!is_number(value)){
+            user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_LINE_SIZE_T, fd);
+        }
+        errno = 0;
+        settings->line_size = strtol(value, NULL, 10);
+        if (settings->line_size < 2 && settings->line_size != 0) user_error_exit(func, (strcmp(func, "MAIN\0")==0)? CONFIG_ERROR : WRONG_LINE_SIZE, fd);
+        if (errno != 0) system_error_exit((strcmp(func, "MAIN\0"))? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+    } else {
+        user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_ATTR, fd);
     }
 }

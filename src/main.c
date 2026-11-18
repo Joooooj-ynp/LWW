@@ -57,41 +57,7 @@ int main(int argc, char* argv[]){
             user_error_exit("MAIN\0", CONFIG_ERROR, config);
         }
 
-        if (strcmp(attr, "LINES")==0){
-            char* ptr = strrchr(value, '\n');
-            if (ptr!=NULL){
-                *ptr = '\0';
-            }
-            if (!is_number(value)){
-                user_error_exit("MAIN\0", CONFIG_ERROR, config);
-            }
-            errno = 0;
-            settings.n_lines = (int)strtol(value, NULL, 10);
-            if (settings.n_lines < 0) user_error_exit("MAIN\0", CONFIG_ERROR, config);
-            if (errno != 0) system_error_exit("main (while reading the config file)\0", config);
-        } else if (strcmp(attr, "INLINE")==0){
-            if (strcmp(value, "0")==0){
-                settings.inl = 0;
-            } else if (strcmp(value, "1")==0){
-                settings.inl = 1;
-            } else {
-                user_error_exit("MAIN\0", CONFIG_ERROR, config);
-            }
-        } else if (strcmp(attr, "LINESIZE")==0){
-            char* ptr = strrchr(value, '\n');
-            if (ptr!=NULL){
-                *ptr = '\0';
-            }
-            if (!is_number(value)){
-                user_error_exit("MAIN\0", CONFIG_ERROR, config);
-            }
-            errno = 0;
-            settings.line_size = (int)strtol(value, NULL, 10);
-            if (settings.line_size < 2 && settings.line_size != 0) user_error_exit("MAIN\0", CONFIG_ERROR, config);
-            if (errno != 0) system_error_exit("main (while reading the config file)\0", config);
-        } else {
-            user_error_exit("MAIN\0", CONFIG_ERROR, config);
-        }
+        read_value(attr, value, &settings, "MAIN\0", config);
 
         n_char = line_gets(buffer, sizeof(buffer), config);
         if (n_char == -1){

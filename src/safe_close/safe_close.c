@@ -25,7 +25,7 @@ const char* errors[]={
     "ERROR: No argument was passed to the program. Try checking --help.\0",
     "ERROR: The confing file is wrongly formatted please check the documentation.\0",
     "ERROR: The buffer size should be an integer. Please check --help for more informations.\0",
-    "ERROR: The inline value should be either True or False. Please check --help for more informations.\0",
+    "ERROR: The inline value should be either True (0r 1) or False (or 0). Please check --help for more informations.\0",
     "ERROR: The line size should be an integer. Please check --help for more informations.\0",
     "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
     "ERROR: No filename was passed. Please check the --help for more informations.\0",
@@ -45,7 +45,7 @@ void begin_exit(void){                                       // Debug tool to un
     #endif
 }
 
-void s_exit(int exit_code, int fd){                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
+void s_exit(const int exit_code, const int fd){                         // Safely exit the program by deallocating all the memory previously allocated and saved in garbage
     if (fd != -1){
         int err = close(fd);
         if (err == -1){
@@ -76,19 +76,19 @@ void s_exit(int exit_code, int fd){                         // Safely exit the p
     exit(exit_code);
 }
 
-void system_error_exit(char* func_name, int fd){            // Safely exit the program in case of system error by displaying on stderr the system error message
+void system_error_exit(const char* func_name, const int fd){            // Safely exit the program in case of system error by displaying on stderr the system error message
     fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
     fprintf(stderr, "[SYSTEM ERROR] ");
     fprintf(stderr, "%s", strerror(errno));
     s_exit(ECODE, fd);
 }
 
-void ncurses_error_exit(char* msg, int fd){           // Safely exit the program in case of a ncurse error by displaying a message error
+void ncurses_error_exit(const char* msg, const int fd){           // Safely exit the program in case of a ncurse error by displaying a message error
     fprintf(stderr, "[ERROR] %s\n", msg);
     s_exit(ECODE, fd);
 }
 
-void user_error_exit(char* func_name, int n_error, int fd){ // Safely exit the program in case of user error by displaying a message about the error
+void user_error_exit(const char* func_name, const int n_error, const int fd){ // Safely exit the program in case of user error by displaying a message about the error
     int l_error = sizeof(errors)/sizeof(char*) - 1;
     fprintf(stderr, "[%s] User Error:\n", func_name);
     if (n_error>l_error || n_error<0) fprintf(stderr, "%s\n", errors[l_error]);
