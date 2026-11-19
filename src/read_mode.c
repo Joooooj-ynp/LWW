@@ -2,7 +2,7 @@
     This modules answers the -r or --read mode by opening and displaying a textual file passed by argument. 
 
     Developped by Gioele Carlani.
-    Last update 15 November 2026 (version 0.0.0).
+    Last update 19 November 2026 (version 0.0.0).
 */
 #include "read_mode.h"
 #include "safe_close/garbage.h"
@@ -15,16 +15,11 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <ncurses.h>
-#define HEADER 0
-#define LPAD 1
-#define TEXT 2
-#define RPAD 3
-#define FILENAME 4
-#define BLEFT 5
-#define BRIGHT 6
-
 
 #define MAX_F(x, y) ((x) > (y)) ? (x) : (y)
+
+SCREEN* screen = NULL;
+WINDOW* windows[7] = {NULL};
 
 void read_mode(setting_t settings, int argc, char** argv, int i){                             // Answer to the -r or --read option by displaying the provided file.
     char* filename = argv[++i]; // The next parameter should be the text filename
@@ -39,9 +34,8 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
     // Create the display
     ssize_t n_char = 0;
-    line_t *curr = NULL, *start = NULL, *head = NULL;
-    SCREEN* screen = newterm(NULL, stdout, stdin); 
-    WINDOW* windows[7] = {NULL};
+    line_t *curr = NULL, *start = NULL;
+    screen = newterm(NULL, stdout, stdin); 
     if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
 
     set_term(screen);
@@ -58,11 +52,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     int line_size = (settings.line_size == 0) ? 2 : settings.line_size; // The dimension of the new terminal should allow at least two characters per line 
     getmaxyx(stdscr, rows, cols);
 
-    if (((17 + n_lines) > rows) || ((MAX_F(14+line_size, 48)) > cols)) {
-        endwin();
-        delscreen(screen);
-        ncurses_error_exit("The window is not wide enough. Please change the LINES or LINESIZE setting or open the programe in a wider window\0", fd);
-    }
+    if (((17 + n_lines) > rows) || ((MAX_F(14+line_size, 48)) > cols)) ncurses_error_exit("The window is not wide enough. Please change the LINES or LINESIZE setting or open the programe in a wider window\0", fd);
 
     // Set the n_lines and line_size values
     settings.n_lines = (settings.n_lines == 0) ? (rows - 17) : settings.n_lines;
@@ -79,9 +69,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
 
     for (int i = 0; i < 7; i++){
-        if (windows[i]!=NULL) continue;
-        endwin();
-        delscreen(screen);
+        if (windows[i] != NULL) continue;
         ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
     }
 
@@ -106,9 +94,8 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     doupdate();
 
     // Reading from the file
-    head = c_line_t(settings, fd);
-    curr = head;
-    start = head;
+    start = c_line_t(settings, fd);
+    curr = start;
     for (int j=0; j < settings.n_lines && curr!=NULL; j++){
         ssize_t n_char = read_chunk(settings.line_size, fd, curr);
         
@@ -130,7 +117,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     }
 
     // Printing and reading user inputs
-    curr = update(settings, head, fd, windows, screen);
+    curr = update(settings, start, fd, windows, screen);
 
     while (1){
         werase(windows[FILENAME]);
@@ -144,10 +131,21 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
         switch (c){
             case 'q':
             case 'Q':
-                for (int i = 0; i < 7; i++) delwin(windows[i]);
-                    
-                endwin();
-                delscreen(screen);
+                #ifdef DEBUG
+                fprintf(stderr, "[READ_MODE] Closing ncurses window\n");
+                fflush(stderr);
+                #endif
+                for (int i = 0; i < 7; i++) {
+                    if (windows[i] == NULL) continue;
+                    delwin(windows[i]);
+                    windows[i] = NULL;
+                }
+                
+                if (screen != NULL){
+                    endwin();
+                    delscreen(screen);
+                    screen = NULL;
+                }
                 return; // Exit the function
 
             case 's':
@@ -161,18 +159,15 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                     new_line->prev = curr;
                     curr->next = new_line;
                     int n_char = read_chunk(settings.line_size, fd, new_line);
-                    if (n_char == -1){
-                        for (int i = 0; i < 7; i++) delwin(windows[i]);
-
-                        endwin();
-                        delscreen(screen);
-                        system_error_exit("in read_mode (while reading the given file)\0", fd);
-                    }
+                    if (n_char == -1) system_error_exit("in read_mode (while reading the given file)\0", fd);
                 }
                 
-                
-                // Display line
+                // Move start and eliminate line before
                 start = start->next;
+                s_free(start->prev);
+                start->prev = NULL;
+
+                // Display lines
                 curr = update(settings, start, fd, windows, screen);
 
                 break;
@@ -180,10 +175,22 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
             case 'w':
             case 'W':
             case KEY_UP:
-                if (start->prev == NULL) continue;
+                if (start->chunk == 1) continue;
 
+                if (start->prev == NULL){
+                    line_t* new_line = c_line_t(settings, fd);
+                    new_line->next = start;
+                    start->prev = new_line;
+                    int n_char = read_chunk_ahead(settings.line_size, fd, new_line);
+                    if (n_char == -1) system_error_exit("in read_mode (while reading the given file)\0", fd);
+                }
+
+                // Move start and display
                 start = start->prev;
                 curr = update(settings, start, fd, windows, screen);
+
+                s_free(curr->next);
+                curr->next = NULL;
 
                 break;
 
@@ -206,15 +213,19 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
 ssize_t read_chunk(const int line_size, const int fd, line_t* line){                           // Read the file given as a parameter and cut it at the last space or put a "-" in the 
                                                                                                // last character if the word is bigger than the buffersize
-    off_t offset = 0;
-    ssize_t n_char = 0;
+    if (line->prev != NULL && line->prev->type == EOF_LINE) return 0; // The previous line is the last of the file
+    ssize_t n_char = 0, char_read = 0;
+
+    line->offset = (line->prev != NULL)? (line->prev->offset + line->prev->length) : 0;
+    if (line->offset!=0) line->offset = (line->prev->type == NO_END)? line->offset : line->offset + 1; // If the prev line ends with \n or space length doesn't count it
     line->chunk = (line->prev == NULL) ? 1 : ((line->prev->chunk) + 1);
+
+    // I could use pread instead of the combination of lseek and read    
+    if (lseek(fd, line->offset, SEEK_SET) == (off_t)-1) return -1;
     n_char = read(fd, line->line, (line_size + 1));
     if (n_char == -1) return -1;
-    ssize_t char_read = 0;
 
-    ssize_t index = 0;
-    int last_space = 0;
+    ssize_t index = 0, last_space = 0;
     for (index; index < n_char; index++){
         if (line->line[(long int)(index)] == ' '){
             last_space = index;          // The index of the last space
@@ -228,6 +239,7 @@ ssize_t read_chunk(const int line_size, const int fd, line_t* line){            
 
         if (n_char < (line_size + 1)){ // End of file reached
             line->length = n_char;
+            line->type = EOF_LINE;
             return n_char;
         }
 
@@ -235,21 +247,68 @@ ssize_t read_chunk(const int line_size, const int fd, line_t* line){            
         if (last_space == 0) { // No space in the line
             line->line[(long int)(index-1)] = '-';
             line->line[(long int)(index)] = '\0';
+            line->type = NO_END;
             index = index - 2;
             char_read = index + 1; 
         } else { // Last space found
             line->line[(long int)(last_space)] = '\0';
+            line->type = SP_END;
             index = last_space;
             char_read = index; 
         }
     } else { // Line ending with \n
+        line->type = NL_END;
         char_read = index;  
     }
 
-    offset = (off_t)(index - n_char + 1);
-    lseek(fd, offset, SEEK_CUR);
-
     line->length = char_read;
+    return char_read;
+}
+
+ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){                                // Reads a line that is before one already read. Follow the format of 
+                                                                                                          // the function above.
+    ssize_t n_char = 0, char_read = 0;
+    off_t offset = line->next->offset - (off_t)(line_size + 2);
+    char buffer[line_size + 3];  // line + 1 character ahead + 1 after and \0
+    for (int i=0; i < (line_size + 3); i++) buffer[i] = 0;
+    line->chunk = line->next->chunk - 1; // Hopefully it does not go below zero
+
+    if (offset < (off_t)0){
+        if (lseek(fd, 0, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)", fd);
+        n_char = read(fd, buffer, (size_t)(line_size + 2 + offset));
+    } else {
+        if (lseek(fd, offset, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)", fd);
+        n_char = read(fd, buffer, (size_t)(line_size + 2));
+    } 
+    if (n_char == -1) return -1;
+
+    if (buffer[(long int)(n_char - 1)] == ' ' || buffer[(long int)(n_char - 1)] == '\n'){ // The line has at least a space or \n previously
+        ssize_t index = (n_char-2), // Skips the last character
+                last_space = -1;
+        for (; index >= 0; index--){
+            if (buffer[(long int)index] == ' ') last_space = index;
+            else if (buffer[(long int)index] == '\n') break;
+        }
+
+        if (offset < 0) last_space = -1;
+        if (index == -1 && last_space != -1) index = last_space;
+
+        char_read = n_char - index + (ssize_t)(-2); // Excludes the last and the first character
+        memcpy(line->line, (char*)(buffer + index + 1), (size_t)char_read);
+        line->line[char_read] = '\0'; 
+        line->length = char_read;
+        line->offset = (offset < 0)? (index + 1) : (offset + index + 1);
+        line->type = (buffer[(long int)(n_char - 1)] == ' ')? SP_END : NL_END; 
+        
+    } else { // The line is a single long word
+        buffer[line_size + 2] = '-';
+        memcpy(line->line, (char*)(buffer + 2), (size_t)(line_size + 1)); // May I should not use it
+        line->length = line_size - 1;
+        line->offset = offset + 3;
+        line->type = NO_END;
+        char_read = line->length;
+    }
+    
     return char_read;
 }
 

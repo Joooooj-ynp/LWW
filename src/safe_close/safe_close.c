@@ -7,11 +7,12 @@
     The errors array should be updated with the standard message for each error in the program.
 
     Developped by Gioele Carlani.
-    Last update 13 November 2026 (version 0.0.2).
+    Last update 19 November 2026 (version 0.0.2).
 */
 
 #include "safe_close.h"
 #include "garbage.h"
+#include "../read_mode.h"
 #include <stdio.h>
 #include <sys/types.h>
 #include <errno.h>
@@ -52,31 +53,34 @@ void s_exit(const int exit_code, const int fd){                         // Safel
             system_error_exit("in setting (while trying to close the program)", -1); // I'll use -1 as a parameter so it doesn't try to close the same file again
         }
     }
+
+    // Elimination of garbage
     #ifdef GARBAGE
     #ifdef DEBUG
-    fprintf(stdout, "\n\n[SAFE_CLOSE] Starting the process of removing all remaining pointers...\n");
+    fprintf(stderr, "\n\n[SAFE_CLOSE] Starting the process of removing all remaining pointers...\n");
     #endif
     void* trash = remove_last(&garbage);
     while (trash != NULL){
         #ifdef DEBUG
-        fprintf(stdout, "Removing %p\n", trash);
+        fprintf(stderr, "Removing %p\n", trash);
         #endif
         free(trash);
         trash = remove_last(&garbage);
     }
     #ifdef DEBUG
-    fprintf(stdout, "Removing the garbage array\n");
+    fprintf(stderr, "Removing the garbage array\n");
     #endif
     free(garbage.array);
     #endif
 
     #ifdef DEBUG
-    fprintf(stdout, "\n[SAFE_CLOSE] Safely exiting the program from safe_exit\n");
+    fprintf(stderr, "\n[SAFE_CLOSE] Safely exiting the program from safe_exit\n");
     #endif
     exit(exit_code);
 }
 
 void system_error_exit(const char* func_name, const int fd){            // Safely exit the program in case of system error by displaying on stderr the system error message
+    close_windows();
     fprintf(stderr, "[ERROR] There was a system error in %s\n", func_name);
     fprintf(stderr, "[SYSTEM ERROR] ");
     fprintf(stderr, "%s", strerror(errno));
@@ -84,14 +88,42 @@ void system_error_exit(const char* func_name, const int fd){            // Safel
 }
 
 void ncurses_error_exit(const char* msg, const int fd){           // Safely exit the program in case of a ncurse error by displaying a message error
+    close_windows();
     fprintf(stderr, "[ERROR] %s\n", msg);
     s_exit(ECODE, fd);
 }
 
 void user_error_exit(const char* func_name, const int n_error, const int fd){ // Safely exit the program in case of user error by displaying a message about the error
+    close_windows();
     int l_error = sizeof(errors)/sizeof(char*) - 1;
     fprintf(stderr, "[%s] User Error:\n", func_name);
     if (n_error>l_error || n_error<0) fprintf(stderr, "%s\n", errors[l_error]);
     else fprintf(stderr, "%s\n", errors[n_error]);
     s_exit(ECODE, fd);
+}
+
+void close_windows(){                                                         // Closes the windows and screen if already started
+    // Elimination of opened windows if not null
+    #ifdef READMODE
+    #ifdef DEBUG
+    fprintf(stderr, "\n\n[SAFE_CLOSE] Starting the process of closing all windows...\n");
+    #endif
+    for (int i = 0; i < 7; i++) {
+        if (windows[i] == NULL) continue;
+        #ifdef DEBUG
+        fprintf(stderr, "Removing window: %p (number %d)\n", windows[i], i);
+        #endif
+        delwin(windows[i]);
+        windows[i] = NULL;
+    }
+    
+    if (screen != NULL){
+        #ifdef DEBUG
+        fprintf(stderr, "Removing screen: %p", screen);
+        #endif
+        endwin();
+        delscreen(screen);
+        screen = NULL;
+    }
+    #endif
 }

@@ -31,5 +31,5 @@ void system_error_exit(const char* func_name, const int fd);                  //
                                                                               // message
 void ncurses_error_exit(const char* func_name, const int fd);                 // Safely exit the program in case of a ncurse error by displaying a message error
 void user_error_exit(const char* func_name, const int n_error, const int fd); // Safely exit the program in case of user error by displaying a message about the error
-
+void close_windows();                                                         // Closes the windows and screen if already started
 #endif
