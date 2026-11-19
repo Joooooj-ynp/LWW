@@ -164,6 +164,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 
                 // Move start and eliminate line before
                 start = start->next;
+                s_free(start->prev->line);
                 s_free(start->prev);
                 start->prev = NULL;
 
@@ -189,6 +190,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 start = start->prev;
                 curr = update(settings, start, fd, windows, screen);
 
+                s_free(curr->next->line);
                 s_free(curr->next);
                 curr->next = NULL;
 
