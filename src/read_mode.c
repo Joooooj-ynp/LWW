@@ -34,7 +34,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
     // Create the display
     ssize_t n_char = 0;
-    line_t *curr = NULL, *start = NULL;
+    line_t *curr = NULL, *start = NULL, *na_line = NULL;
     screen = newterm(NULL, stdout, stdin); 
     if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
 
@@ -94,6 +94,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     doupdate();
 
     // Reading from the file
+    na_line = c_line_t(settings, fd);
     start = c_line_t(settings, fd);
     curr = start;
     for (int j=0; j < settings.n_lines && curr!=NULL; j++){
@@ -155,18 +156,21 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 if (curr->length == 0) continue; // End of file reached
 
                 if (curr->next == NULL){ // The next line has not been read yet
-                    line_t* new_line = c_line_t(settings, fd);
-                    new_line->prev = curr;
-                    curr->next = new_line;
-                    int n_char = read_chunk(settings.line_size, fd, new_line);
+                    na_line->prev = curr;
+                    curr->next = na_line;
+                    int n_char = read_chunk(settings.line_size, fd, na_line);
                     if (n_char == -1) system_error_exit("in read_mode (while reading the given file)\0", fd);
                 }
                 
                 // Move start and eliminate line before
                 start = start->next;
-                s_free(start->prev->line);
-                s_free(start->prev);
+                na_line = start->prev;
                 start->prev = NULL;
+                na_line->prev = NULL;
+                na_line->next = NULL;
+                na_line->length = 0;
+                na_line->chunk = 0;
+                na_line->type = 0;
 
                 // Display lines
                 curr = update(settings, start, fd, windows, screen);
@@ -179,10 +183,9 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 if (start->chunk == 1) continue;
 
                 if (start->prev == NULL){
-                    line_t* new_line = c_line_t(settings, fd);
-                    new_line->next = start;
-                    start->prev = new_line;
-                    int n_char = read_chunk_ahead(settings.line_size, fd, new_line);
+                    na_line->next = start;
+                    start->prev = na_line;
+                    int n_char = read_chunk_ahead(settings.line_size, fd, na_line);
                     if (n_char == -1) system_error_exit("in read_mode (while reading the given file)\0", fd);
                 }
 
@@ -190,9 +193,13 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 start = start->prev;
                 curr = update(settings, start, fd, windows, screen);
 
-                s_free(curr->next->line);
-                s_free(curr->next);
+                na_line = curr->next; 
                 curr->next = NULL;
+                na_line->prev = NULL;
+                na_line->next = NULL;
+                na_line->length = 0;
+                na_line->chunk = 0;
+                na_line->type = 0;
 
                 break;
 
@@ -281,8 +288,15 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){      
     } else {
         if (lseek(fd, offset, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)", fd);
         n_char = read(fd, buffer, (size_t)(line_size + 2));
-    } 
+    }
+
     if (n_char == -1) return -1;
+    if (n_char == 0) {
+        line->length = 0;
+        line->type = EOF_LINE;
+        line->line[0] = '\0';
+        return 0;
+    }
 
     if (buffer[(long int)(n_char - 1)] == ' ' || buffer[(long int)(n_char - 1)] == '\n'){ // The line has at least a space or \n previously
         ssize_t index = (n_char-2), // Skips the last character
@@ -296,6 +310,7 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){      
         if (index == -1 && last_space != -1) index = last_space;
 
         char_read = n_char - index + (ssize_t)(-2); // Excludes the last and the first character
+        if (char_read > line_size + 1) return -1;
         memcpy(line->line, (char*)(buffer + index + 1), (size_t)char_read);
         line->line[char_read] = '\0'; 
         line->length = char_read;
@@ -339,13 +354,7 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
     for (int i = 1; i <= settings.n_lines; i++){
         curr = next;
 
-        if (curr == NULL){
-            for (int j=0; j<7; j++) delwin(windows[j]);
-
-            endwin();
-            delscreen(screen);
-            user_error_exit("READ_MODE", NO_LINES, fd);
-        }
+        if (curr == NULL) user_error_exit("READ_MODE", NO_LINES, fd);
         
         if (curr->length == 0){
             wattron(windows[TEXT], A_REVERSE);
