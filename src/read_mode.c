@@ -4,6 +4,7 @@
     Developped by Gioele Carlani.
     Last update 19 November 2026 (version 0.0.0).
 */
+#define SIZE 512
 #include "read_mode.h"
 #include "safe_close/garbage.h"
 #include "safe_close/safe_close.h"
@@ -15,16 +16,27 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <ncurses.h>
+#include <errno.h>
 
 #define MAX_F(x, y) ((x) > (y)) ? (x) : (y)
 
 SCREEN* screen = NULL;
 WINDOW* windows[7] = {NULL};
 
-void read_mode(setting_t settings, int argc, char** argv, int i){                             // Answer to the -r or --read option by displaying the provided file.
+int read_mode(setting_t settings, int argc, char** argv, int i){                              // Answer to the -r or --read option by displaying the provided file.
     char* filename = argv[++i]; // The next parameter should be the text filename
+    int st_line = 0;
     if (filename == NULL){  // argc ends with a NULL pointer
         user_error_exit("READ MODE\0", NOFILENAME, -1);
+    }
+
+    char* option = argv[++i];
+    if ((option!=NULL) && (strcmp(option, "from") == 0)){
+        char* value = argv[++i];
+        if (!is_number(value)) user_error_exit("READ MODE", WRONG_FROM_LINE, -1);
+        errno = 0;
+        st_line = strtol(value, NULL, 10) - 1;
+        if (errno != 0) system_error_exit("read_mode (while reading the given line number)\0", -1);
     }
 
     int fd = open(filename, O_RDONLY);
@@ -34,7 +46,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
     // Create the display
     ssize_t n_char = 0;
-    line_t *curr = NULL, *start = NULL, *na_line = NULL;
+    line_t *curr = NULL, *start = NULL, *na_line = NULL, *na2_line = NULL;
     screen = newterm(NULL, stdout, stdin); 
     if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
 
@@ -68,7 +80,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     windows[BLEFT]= newwin(6, cols/2, (12+settings.n_lines), 0);
     windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
 
-    for (int i = 0; i < 7; i++){
+    for (int j = 0; j < 7; j++){
         if (windows[i] != NULL) continue;
         ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
     }
@@ -95,8 +107,42 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
     // Reading from the file
     na_line = c_line_t(settings, fd);
+    na2_line = c_line_t(settings, fd);
     start = c_line_t(settings, fd);
     curr = start;
+
+    int k = 0;
+    while (k < st_line){
+        ssize_t n_char = read_chunk(settings.line_size, fd, na_line);
+        
+        if (n_char == -1){ // Read error
+            system_error_exit("in read_mode (while reading the given file)\0", fd);
+        } else if (na_line->type == EOF_LINE){ // End of the file
+            user_error_exit("READ MODE", NE_LINES, fd);
+        }
+
+        if (na_line->type == NL_END) k++;
+
+        line_t *temp = na_line;
+        na_line = na2_line;
+        na2_line = temp;
+
+        na_line->prev = na2_line;
+        na_line->next = NULL;
+        na_line->length = 0;
+        na_line->chunk = 0;
+        na_line->type = NO_TYPE;
+        for (int j = 0; j < (settings.line_size +1); j++) na_line->line[j] = 0;
+
+
+        na2_line->next = na_line;
+        na2_line->prev = NULL;
+    }
+
+    na_line->prev = NULL;
+    start->prev = na2_line;
+    na2_line->next = start;
+
     for (int j=0; j < settings.n_lines && curr!=NULL; j++){
         ssize_t n_char = read_chunk(settings.line_size, fd, curr);
         
@@ -147,7 +193,7 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                     delscreen(screen);
                     screen = NULL;
                 }
-                return; // Exit the function
+                return ++i; // Exit the function
 
             case 's':
             case 'S':
@@ -166,11 +212,13 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
                 start = start->next;
                 na_line = start->prev;
                 start->prev = NULL;
+
                 na_line->prev = NULL;
                 na_line->next = NULL;
                 na_line->length = 0;
                 na_line->chunk = 0;
-                na_line->type = 0;
+                na_line->type = NO_TYPE;
+                for (int j = 0; j < (settings.line_size + 1); j++) na_line->line[j] = 0;
 
                 // Display lines
                 curr = update(settings, start, fd, windows, screen);
@@ -195,11 +243,13 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
 
                 na_line = curr->next; 
                 curr->next = NULL;
+
                 na_line->prev = NULL;
                 na_line->next = NULL;
                 na_line->length = 0;
                 na_line->chunk = 0;
-                na_line->type = 0;
+                na_line->type = NO_TYPE;
+                for (int j = 0; j < (settings.line_size + 1); j++) na_line->line[j] = 0;
 
                 break;
 
@@ -218,6 +268,8 @@ void read_mode(setting_t settings, int argc, char** argv, int i){               
     if (close(fd) == -1){
         system_error_exit("in read_mode (while trying to close the given file)\0", -1);
     }
+
+    return ++i;
 }
 
 ssize_t read_chunk(const int line_size, const int fd, line_t* line){                           // Read the file given as a parameter and cut it at the last space or put a "-" in the 
@@ -337,6 +389,8 @@ line_t* c_line_t(const setting_t settings, const int fd){                       
     line->prev = NULL;
     line->length = 0;
     line->chunk = 0;
+    line->type = NO_TYPE;
+    line->offset = 0;
     return line;
 }
 
@@ -366,7 +420,10 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
         mvwprintw(windows[TEXT], i, 1, "%s", curr->line);
         mvwprintw(windows[LPAD], i, 1, "%d.", curr->chunk);
         #ifdef DEBUG
+        init_pair(1, COLOR_GREEN, COLOR_BLACK);
+        wattron(windows[RPAD], COLOR_PAIR(1));
         mvwprintw(windows[RPAD], i, 1, "%d", curr->length);
+        wattroff(windows[RPAD], COLOR_PAIR(1));
         #endif
         next = curr->next;
     }

@@ -14,7 +14,8 @@ void help(){ // Shows the -h or --help message on the stdin
                       "It allows to open and modify and create textual files.\n\n"
                       "Options:\n"
                       "-h or --help                                                  Prints this message.\n"
-                      "-r <filename> or --read <filename>                            Allows to display in read mode only the given file (the file should be already an existing one)\n";
+                      "-r <filename> [from line] or --read <filename> [from line]    Allows to display in read mode only the given file (the file should be already an existing one)\n";
+                      "                                                              The from line option allows to read the file from the given line (if existing otherwise throws an error).\n"
                       "-s <ATTRIBUTE> <VALUE> or --setting <ATTRIBUTE> <VALUE>       Allows the user to modify the settings values without modifying the config file.\n"
                       "                                                              The possible attributes are the following:\n"
                       "                                                                - LINES sets the number of lines that should be displayed at once (value should be an integer)\n"

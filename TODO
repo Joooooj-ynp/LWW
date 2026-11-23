@@ -1,7 +1,6 @@
 ## READ MODE
 - selection for copy and mouse
 - maybe improve the use of ncurses (check how much memory it takes)
-- some reading options such from
 
 ## WRITE/CREATE MODE
 - build upon the already created functions of read_mode.c

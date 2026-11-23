@@ -6,6 +6,7 @@
 #include <ncurses.h>  // For the definition of WINDOW and SCREEN
 
 // types of line
+#define NO_TYPE -1
 #define NL_END 0 // /n ending
 #define SP_END 1 // space ending
 #define NO_END 2 // no end (-)
@@ -35,7 +36,7 @@ typedef struct line_t{
                           // Total should be 32 byte (no padding);         
 } line_t;
 
-void read_mode(setting_t settings, int argc, char** argv, int i);                                        // Answer to the -r or --read option by displaying the provided file.
+int read_mode(setting_t settings, int argc, char** argv, int i);                                         // Answer to the -r or --read option by displaying the provided file.
 ssize_t read_chunk(const int buff_size, const int fd, line_t* line);                                     // Read the file given as a parameter and cut it at the last space or 
                                                                                                          // put a "-" in the last character if the word is bigger than the 
                                                                                                          // buffersize.

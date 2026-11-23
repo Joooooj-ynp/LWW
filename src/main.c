@@ -81,8 +81,7 @@ int main(int argc, char* argv[]){
         if (strcmp(argv[i], "--setting")==0 || strcmp(argv[i], "-s")==0){
             i = setting(argc, argv, ++i, &settings) - 1;
         } else if (strcmp(argv[i], "--read")==0 || strcmp(argv[i], "-r")==0){
-            read_mode(settings, argc, argv, i);
-            i++; // Skip the filename  
+            i = read_mode(settings, argc, argv, i);
         } else {
             user_error_exit("MAIN\0", UKNOWN_COMMAND, -1);
         }
