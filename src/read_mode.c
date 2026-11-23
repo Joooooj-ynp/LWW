@@ -52,12 +52,6 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
 
     set_term(screen);
 
-    cbreak();
-    noecho();
-    keypad(stdscr, TRUE);
-    int old_curs = curs_set(0);
-    refresh();
-
     // Check the dimension of the terminal
     int rows = 0, cols = 0;
     int n_lines = (settings.n_lines == 0) ? 1 : settings.n_lines;       // The dimension of the new terminal should allow at least one line
@@ -69,41 +63,6 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
     // Set the n_lines and line_size values
     settings.n_lines = (settings.n_lines == 0) ? (rows - 17) : settings.n_lines;
     settings.line_size = (settings.line_size == 0) ? (cols - 14) : settings.line_size; 
-
-    // Setting the windows
-    // Creating the windows for a better look
-    windows[HEADER]= newwin(5, cols, 0, 0);
-    windows[LPAD]= newwin(settings.n_lines+2, 6, 5, 0);
-    windows[TEXT]= newwin(settings.n_lines+2, cols-12, 5, 6);
-    windows[RPAD]= newwin(settings.n_lines+2, 6, 5, (cols-6));
-    windows[FILENAME]= newwin(5, cols, (7+settings.n_lines), 0);
-    windows[BLEFT]= newwin(6, cols/2, (12+settings.n_lines), 0);
-    windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
-
-    for (int j = 0; j < 7; j++){
-        if (windows[i] != NULL) continue;
-        ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
-    }
-
-    mvwprintw(windows[HEADER], 2, 4, "LWW developed by Gioele Carlani");
-    mvwprintw(windows[BLEFT], 1, 4, "q or Q  to exit");
-    mvwaddch(windows[BLEFT], 2, 4, ACS_DARROW);   // ↓
-    mvwprintw(windows[BLEFT], 2, 5, " or s to scrolldown");
-    mvwaddch(windows[BRIGHT], 1, 4, ACS_UARROW);  // ↑
-    mvwprintw(windows[BRIGHT], 1, 5, " or w to scrollup");
-    wattron(windows[FILENAME], A_REVERSE);
-    mvwprintw(windows[FILENAME], 2, 4, "%s", filename);
-    wattroff(windows[FILENAME], A_REVERSE);
-
-    wborder(windows[FILENAME], ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
-    wborder(windows[HEADER], ' ', ' ', ' ', '=', ' ', ' ', '=', '='); // Separation on header
-
-    wnoutrefresh(windows[HEADER]);
-    wnoutrefresh(windows[FILENAME]);
-    wnoutrefresh(windows[BLEFT]);
-    wnoutrefresh(windows[BRIGHT]);
-
-    doupdate();
 
     // Reading from the file
     na_line = c_line_t(settings, fd);
@@ -162,6 +121,47 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
             curr = NULL;
         }
     }
+
+    cbreak();
+    noecho();
+    keypad(stdscr, TRUE);
+    int old_curs = curs_set(0);
+    refresh();
+
+    // Setting the windows
+    // Creating the windows for a better look
+    windows[HEADER]= newwin(5, cols, 0, 0);
+    windows[LPAD]= newwin(settings.n_lines+2, 6, 5, 0);
+    windows[TEXT]= newwin(settings.n_lines+2, cols-12, 5, 6);
+    windows[RPAD]= newwin(settings.n_lines+2, 6, 5, (cols-6));
+    windows[FILENAME]= newwin(5, cols, (7+settings.n_lines), 0);
+    windows[BLEFT]= newwin(6, cols/2, (12+settings.n_lines), 0);
+    windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
+
+    for (int j = 0; j < 7; j++){
+        if (windows[i] != NULL) continue;
+        ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
+    }
+
+    mvwprintw(windows[HEADER], 2, 4, "LWW developed by Gioele Carlani");
+    mvwprintw(windows[BLEFT], 1, 4, "q or Q  to exit");
+    mvwaddch(windows[BLEFT], 2, 4, ACS_DARROW);   // ↓
+    mvwprintw(windows[BLEFT], 2, 5, " or s to scrolldown");
+    mvwaddch(windows[BRIGHT], 1, 4, ACS_UARROW);  // ↑
+    mvwprintw(windows[BRIGHT], 1, 5, " or w to scrollup");
+    wattron(windows[FILENAME], A_REVERSE);
+    mvwprintw(windows[FILENAME], 2, 4, "%s", filename);
+    wattroff(windows[FILENAME], A_REVERSE);
+
+    wborder(windows[FILENAME], ' ', ' ', '=', '=', '=', '=', '=', '='); // Separation on filename
+    wborder(windows[HEADER], ' ', ' ', ' ', '=', ' ', ' ', '=', '='); // Separation on header
+
+    wnoutrefresh(windows[HEADER]);
+    wnoutrefresh(windows[FILENAME]);
+    wnoutrefresh(windows[BLEFT]);
+    wnoutrefresh(windows[BRIGHT]);
+
+    doupdate();
 
     // Printing and reading user inputs
     curr = update(settings, start, fd, windows, screen);
