@@ -37,7 +37,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         errno = 0;
         st_line = strtol(value, NULL, 10) - 1;
         if (errno != 0) system_error_exit("read_mode (while reading the given line number)\0", -1);
-    }
+    } else --i;
 
     int fd = open(filename, O_RDONLY);
     if (fd == -1){
@@ -193,7 +193,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                     delscreen(screen);
                     screen = NULL;
                 }
-                return ++i; // Exit the function
+                return i; // Exit the function
 
             case 's':
             case 'S':
@@ -269,7 +269,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         system_error_exit("in read_mode (while trying to close the given file)\0", -1);
     }
 
-    return ++i;
+    return i;
 }
 
 ssize_t read_chunk(const int line_size, const int fd, line_t* line){                           // Read the file given as a parameter and cut it at the last space or put a "-" in the 
