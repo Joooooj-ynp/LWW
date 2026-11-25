@@ -68,7 +68,6 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
     na_line = c_line_t(settings, fd);
     na2_line = c_line_t(settings, fd);
     start = c_line_t(settings, fd);
-    curr = start;
 
     int k = 0;
     while (k < st_line){
@@ -86,21 +85,20 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         na_line = na2_line;
         na2_line = temp;
 
+        reset_line_t(na_line, settings);
+
         na_line->prev = na2_line;
-        na_line->next = NULL;
-        na_line->length = 0;
-        na_line->chunk = 0;
-        na_line->type = NO_TYPE;
-        for (int j = 0; j < (settings.line_size +1); j++) na_line->line[j] = 0;
-
-
         na2_line->next = na_line;
         na2_line->prev = NULL;
     }
 
-    na_line->prev = NULL;
-    start->prev = na2_line;
+    reset_line_t(na_line, settings);
+
     na2_line->next = start;
+    start->prev = na2_line;
+    na2_line = NULL;
+
+    curr = start;
 
     for (int j=0; j < settings.n_lines && curr!=NULL; j++){
         ssize_t n_char = read_chunk(settings.line_size, fd, curr);
@@ -193,6 +191,16 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                     delscreen(screen);
                     screen = NULL;
                 }
+
+                dll_clear(start, na_line, na2_line);
+                start = NULL;
+                na_line = NULL;
+                na2_line = NULL;
+                // Closing the file
+                if (close(fd) == -1){
+                    system_error_exit("in read_mode (while trying to close the given file)\0", -1);
+                }
+                
                 return i; // Exit the function
 
             case 's':
@@ -210,15 +218,10 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                 
                 // Move start and eliminate line before
                 start = start->next;
-                na_line = start->prev;
+                na_line = (start->prev->prev!=NULL)? start->prev->prev : start->prev;
                 start->prev = NULL;
 
-                na_line->prev = NULL;
-                na_line->next = NULL;
-                na_line->length = 0;
-                na_line->chunk = 0;
-                na_line->type = NO_TYPE;
-                for (int j = 0; j < (settings.line_size + 1); j++) na_line->line[j] = 0;
+                reset_line_t(na_line, settings);
 
                 // Display lines
                 curr = update(settings, start, fd, windows, screen);
@@ -244,12 +247,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                 na_line = curr->next; 
                 curr->next = NULL;
 
-                na_line->prev = NULL;
-                na_line->next = NULL;
-                na_line->length = 0;
-                na_line->chunk = 0;
-                na_line->type = NO_TYPE;
-                for (int j = 0; j < (settings.line_size + 1); j++) na_line->line[j] = 0;
+                reset_line_t(na_line, settings);
 
                 break;
 
@@ -264,6 +262,12 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
 
     }
 
+
+    // Useless code (loke at the q switch option)
+    dll_clear(start, na_line, na2_line);
+    start = NULL;
+    na_line = NULL;
+    na2_line = NULL;
     // Closing the file
     if (close(fd) == -1){
         system_error_exit("in read_mode (while trying to close the given file)\0", -1);
@@ -394,6 +398,15 @@ line_t* c_line_t(const setting_t settings, const int fd){                       
     return line;
 }
 
+void reset_line_t(line_t* r_line, const setting_t settings){                                    // Reset the struct fields to the original value.
+    r_line->prev = NULL;
+    r_line->next = NULL;
+    r_line->length = 0;
+    r_line->chunk = 0;
+    r_line->type = NO_TYPE;
+    for (int j = 0; j < (settings.line_size + 1); j++) r_line->line[j] = 0;
+}
+
 line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* windows[], SCREEN* screen){ // Prints the lines to the screen.
     line_t* start = line;
     line_t* curr = line;
@@ -437,4 +450,31 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
     doupdate();
 
     return curr;
+}
+
+void dll_clear(line_t* start, line_t* na_line, line_t* na2_line){                                        // Cleans the linked list holding the read text
+    while (start->prev != NULL) start = start->prev;
+
+    line_t* trash = NULL;
+    while (start!=NULL){
+        if (start->next != NULL) start->next->prev = NULL; // I eliminate the pointer to this block in the next block
+        trash = start;
+        start = start->next;
+        s_free(trash->line); // I eliminate the line
+        s_free(trash);
+    }
+
+    if (na_line!=NULL) {
+        na_line->prev = NULL;
+        na_line->next = NULL;
+        s_free(na_line->line);
+        s_free(na_line);
+    }
+
+    if (na2_line!=NULL){
+        na2_line->prev = NULL;
+        na2_line->next = NULL;
+        s_free(na2_line->line);
+        s_free(na2_line);
+    }
 }

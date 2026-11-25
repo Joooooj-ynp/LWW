@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 15 November 2026 (version 0.0.0).
+    Last update 25 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"
@@ -18,7 +18,7 @@
 int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s or --settings option. Sets the file passed after in the config 
                                                                 // file without manually modifing it. 
     int err = 0;
-    for (; i<argc; i+=2){
+    for (; i<(argc-1); i+=2){
         if (argv[i][0] == '-') break; // Another option was found
         else read_value(argv[i], argv[i+1], settings, "SETTINGS\0", -1);
     }
@@ -37,7 +37,7 @@ int is_number(const char* s){                                   // Checks whethe
     return 1;
 }
 
-int write_config(const setting_t settings){                     // Write in the config file the given values in settings.
+void write_config(const setting_t settings){                     // Write in the config file the given values in settings.
     int err = 0;
     mode_t mode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IWGRP | S_IROTH | S_IWOTH); // Permission bit set to 666 (other should be able to modify and read the file)
     int config = open("config/config.txt", O_WRONLY | O_CREAT | O_TRUNC, mode);
@@ -80,7 +80,7 @@ void read_value(const char* attr, const char* value, setting_t* settings, const 
         errno = 0;
         settings->line_size = strtol(value, NULL, 10);
         if (settings->line_size < 2 && settings->line_size != 0) user_error_exit(func, (strcmp(func, "MAIN\0")==0)? CONFIG_ERROR : WRONG_LINE_SIZE, fd);
-        if (errno != 0) system_error_exit((strcmp(func, "MAIN\0"))? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+        if (errno != 0) system_error_exit((strcmp(func, "MAIN\0") == 0)? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
     } else {
         user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_ATTR, fd);
     }

@@ -49,7 +49,7 @@ int main(int argc, char* argv[]){
 
     while (n_char != 0){
         buffer[strcspn(buffer, "\r\n")] = '\0';
-        if (buffer == '\0') continue; // skips the empty lines
+        if (buffer[0] == '\0') continue; // skips the empty lines
 
         char* attr = strtok(buffer, " ");
         char* value = strtok(NULL, " ");

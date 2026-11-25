@@ -34,7 +34,7 @@ const char* errors[]={
     "ERROR: The number of character in a line should be at least 2.\0",
     "ERROR: There was sa problem reading lines from the given file.\0",
     "ERROR: The provided line number should be a positive integer.\0",
-    "ERROR: The given file has not enough lines to satisfy the from option.\0"
+    "ERROR: The given file has not enough lines to satisfy the from option.\0",
     "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 
