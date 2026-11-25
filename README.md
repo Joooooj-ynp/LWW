@@ -211,4 +211,4 @@ Developed by **Gioele Carlani**.
 
 ## License
 
-_Add a license of your choice (e.g. MIT) and reference the `LICENSE` file here._
+This project is licensed under the MIT License. See the LICENSE file for details.
