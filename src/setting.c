@@ -24,7 +24,7 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
     }
 
     write_config(*settings);
-    fprintf(stdout, "modified value: \n     LINES %d\n     INLINE %d\n     LINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size);
+    fprintf(stdout, "modified values: \n     LINES %d\n     INLINE %d\n     LINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size);
     
     return i;
 }

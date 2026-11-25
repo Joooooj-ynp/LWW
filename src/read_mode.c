@@ -2,7 +2,7 @@
     This modules answers the -r or --read mode by opening and displaying a textual file passed by argument. 
 
     Developped by Gioele Carlani.
-    Last update 19 November 2026 (version 0.0.0).
+    Last update 25 November 2026 (version 0.0.0).
 */
 #define SIZE 512
 #include "read_mode.h"
@@ -139,7 +139,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
     windows[BRIGHT]= newwin(6, cols - cols/2, (12+settings.n_lines), cols/2);
 
     for (int j = 0; j < 7; j++){
-        if (windows[i] != NULL) continue;
+        if (windows[j] != NULL) continue;
         ncurses_error_exit("There was an error configuring the windows necessary for the programm\0", fd);
     }
 
