@@ -18,9 +18,9 @@
 int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s or --settings option. Sets the file passed after in the config 
                                                                 // file without manually modifing it. 
     int err = 0;
-    for (; i<(argc-1); i+=2){
+    for (; i<argc; i+=2){
         if (argv[i][0] == '-') break; // Another option was found
-        else read_value(argv[i], argv[i+1], settings, "SETTINGS\0", -1);
+        else read_value(argv[i], (argv[i+1])? argv[i+1] : "0", settings, "SETTINGS\0", -1);
     }
 
     write_config(*settings);
