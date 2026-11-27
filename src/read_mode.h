@@ -2,6 +2,7 @@
 #define READMODE
 
 #include "setting.h" // For the definirion of setting_t
+#include <sys/types.h> // For the definition of off_t
 #include <unistd.h>  // For the definition of ssize_t
 #include <ncurses.h>  // For the definition of WINDOW and SCREEN
 
@@ -29,11 +30,11 @@ typedef struct line_t{
     char* line;           // 8 byte -> actual text
     struct line_t* next;  // 8 byte -> next line
     struct line_t* prev;  // 8 byte -> previous line
-    off_t offset;       // 8 byte -> offset from the start
+    off_t offset;         // 8 byte -> offset from the start
     ssize_t length;       // 8 byte -> length of the line
     int chunk;            // 4 byte -> number of the line
     int type;             // 4 byte -> type of the line (ending with \n, ending with space, no ending, eof)
-                          // Total should be 32 byte (no padding);         
+                          // Total should be 48 byte (no padding);         
 } line_t;
 
 int read_mode(setting_t settings, int argc, char** argv, int i);                                         // Answer to the -r or --read option by displaying the provided file.

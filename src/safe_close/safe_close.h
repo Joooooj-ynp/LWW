@@ -13,14 +13,15 @@
 #define WRONG_N_LINES_T 4
 #define WRONG_INLINE_T 5
 #define WRONG_LINE_SIZE_T 6
-#define WRONG_ATTR 7
-#define NOFILENAME 8
-#define WRONG_N_LINES 9
-#define WRONG_LINE_SIZE 10
-#define NO_LINES 11
-#define WRONG_FROM_LINE 12
-#define NE_LINES 13
-#define UKNOWN 14
+#define WRONG_WRITE_BUFFER_T 7
+#define WRONG_ATTR 8
+#define NOFILENAME 9
+#define WRONG_N_LINES 10
+#define WRONG_LINE_SIZE 11
+#define NO_LINES 12
+#define WRONG_FROM_LINE 13
+#define NE_LINES 14
+#define UKNOWN 15
 
 // Errors array
 extern const char* errors[];

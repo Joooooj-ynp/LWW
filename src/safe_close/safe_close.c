@@ -25,9 +25,10 @@ const char* errors[]={
     "UKNOWN COMMAND: This command is not defined. Try checking --help.\0",
     "ERROR: No argument was passed to the program. Try checking --help.\0",
     "ERROR: The confing file is wrongly formatted please check the documentation.\0",
-    "ERROR: The buffer size should be an integer. Please check --help for more informations.\0",
+    "ERROR: The number of lines should be an integer. Please check --help for more informations.\0",
     "ERROR: The inline value should be either True (0r 1) or False (or 0). Please check --help for more informations.\0",
     "ERROR: The line size should be an integer. Please check --help for more informations.\0",
+    "ERROR: The write buffer size should be an integer greater than (LINES)*(LINESIZE). Please check --help for more informations.\0"
     "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
     "ERROR: No filename was passed. Please check the --help for more informations.\0",
     "ERROR: The number of lines should be at least 1.\0",

@@ -63,8 +63,8 @@ void read_value(const char* attr, const char* value, setting_t* settings, const 
         }
         errno = 0;
         settings->n_lines = (int)strtol(value, NULL, 10);
-        if (settings->n_lines < 0) user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_N_LINES, fd);
         if (errno != 0) system_error_exit((strcmp(func, "MAIN\0") == 0)? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+        if (settings->n_lines < 0) user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_N_LINES_T, fd);
     } else if (strcmp(attr, "INLINE") == 0){
         if (strcmp(value, "True") ==0 || strcmp(value, "1") == 0){
             settings->inl = 1;
@@ -79,8 +79,16 @@ void read_value(const char* attr, const char* value, setting_t* settings, const 
         }
         errno = 0;
         settings->line_size = strtol(value, NULL, 10);
-        if (settings->line_size < 2 && settings->line_size != 0) user_error_exit(func, (strcmp(func, "MAIN\0")==0)? CONFIG_ERROR : WRONG_LINE_SIZE, fd);
         if (errno != 0) system_error_exit((strcmp(func, "MAIN\0") == 0)? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+        if (settings->line_size < 2 && settings->line_size != 0) user_error_exit(func, (strcmp(func, "MAIN\0")==0)? CONFIG_ERROR : WRONG_LINE_SIZE_T, fd);
+    } else if (strcmp(attr, "WRITEBUFFER") == 0){
+        if (!is_number(value)){
+            user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_WRITE_BUFFER_T, fd);
+        }
+        errno = 0;
+        settings->wbuffer = strtol(value, NULL, 10);
+        if (errno != 0) system_error_exit((strcmp(func, "MAIN\0") == 0)? "main (while reading the config file)\0" :"settings (while reading the input)\0", fd);
+        if ((settings->wbuffer > (settings->n_lines*settings->line_size)) && settings->wbuffer!=0) user_error_exit(func, (strcmp(func, "MAIN\0")==0)? CONFIG_ERROR : WRONG_WRITE_BUFFER_T, fd);
     } else {
         user_error_exit(func, (strcmp(func, "MAIN\0") == 0)? CONFIG_ERROR : WRONG_ATTR, fd);
     }

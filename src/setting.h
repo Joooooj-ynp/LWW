@@ -6,6 +6,7 @@ typedef struct setting_t{
     int n_lines;
     int inl;
     int line_size;
+    int wbuffer; 
 } setting_t;
 
 
