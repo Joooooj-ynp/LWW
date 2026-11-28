@@ -24,7 +24,12 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
     }
 
     write_config(*settings);
-    fprintf(stdout, "modified values: \n     LINES %d\n     INLINE %d\n     LINESIZE %d\n", settings->n_lines, settings->inl, settings->line_size);
+    fprintf(stdout, "modified values: \n"
+                    "       LINES %d\n"     
+                    "       INLINE %d\n"    
+                    "       LINESIZE %d\n"   
+                    "       WRITEBUFFER %d\n", 
+                    settings->n_lines, settings->inl, settings->line_size, settings->wbuffer);
     
     return i;
 }
@@ -45,7 +50,11 @@ void write_config(const setting_t settings){                     // Write in the
         system_error_exit("setting (while opening the config file)\0", -1); // The file didn't open
     }
 
-    err = dprintf(config, "LINES %d\nINLINE %d\nLINESIZE %d\n", settings.n_lines, settings.inl, settings.line_size); // It returns an int not a ssize_t
+    err = dprintf(config, "LINES %d\n"
+                          "INLINE %d\n"
+                          "LINESIZE %d\n"
+                          "WRITEBUFFER %d\n", 
+                        settings.n_lines, settings.inl, settings.line_size, settings.wbuffer); // It returns an int not a ssize_t
     if (err == -1){
         system_error_exit("settings (while writing the config file)\0", config);
     }

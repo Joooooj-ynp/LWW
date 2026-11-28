@@ -1,5 +1,6 @@
 CC = gcc
-CFLAGS = -g3 -DEVAL -std=gnu11 -O0 -fsanitize=address -D DEBUG 
+CFLAGS = -g3 -DEVAL -std=gnu11 -O0 
+DFLAGS = -fsanitize=address -D DEBUG 
 LDFLAGS = -lm -lncurses
 
 TARGET = lww
@@ -9,11 +10,12 @@ OBJS = $(patsubst src/%.c,build/%.o,$(SRCS))
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(OBJS) -o $(TARGET) $(LDFLAGS)
+	$(CC) $(CFLAGS) $(DFLAGS) $(OBJS) -o $(TARGET) $(LDFLAGS)
 
 build/%.o: src/%.c
+	@mkdir -p config
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(DFLAGS) -c $< -o $@
 
 clean:
 	rm -rf build $(TARGET)

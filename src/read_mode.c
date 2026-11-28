@@ -120,6 +120,11 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         }
     }
 
+    s_free(start->prev->line);
+    s_free(start->prev);
+    start->prev = NULL;
+
+    /* 
     cbreak();
     noecho();
     keypad(stdscr, TRUE);
@@ -218,7 +223,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                 
                 // Move start and eliminate line before
                 start = start->next;
-                na_line = (start->prev->prev!=NULL)? start->prev->prev : start->prev;
+                na_line = start->prev;
                 start->prev = NULL;
 
                 reset_line_t(na_line, settings);
@@ -260,6 +265,18 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         wnoutrefresh(windows[FILENAME]);
         doupdate();
 
+    } */
+
+    for (int i = 0; i < 7; i++) {
+        if (windows[i] == NULL) continue;
+        delwin(windows[i]);
+        windows[i] = NULL;
+    }
+    
+    if (screen != NULL){
+        endwin();
+        delscreen(screen);
+        screen = NULL;
     }
 
 
@@ -334,8 +351,8 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){      
                                                                                                           // the function above.
     ssize_t n_char = 0, char_read = 0;
     off_t offset = line->next->offset - (off_t)(line_size + 2);
-    char buffer[line_size + 3];  // line + 1 character ahead + 1 after and \0
-    for (int i=0; i < (line_size + 3); i++) buffer[i] = 0;
+    char buffer[line_size + 4];  // line + 1 character ahead + 1 after and \0
+    for (int i=0; i < (line_size + 4); i++) buffer[i] = 0;
     line->chunk = line->next->chunk - 1; // Hopefully it does not go below zero
 
     if (offset < (off_t)0){
@@ -374,8 +391,9 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){      
         line->type = (buffer[(long int)(n_char - 1)] == ' ')? SP_END : NL_END; 
         
     } else { // The line is a single long word
-        buffer[line_size + 2] = '-';
-        memcpy(line->line, (char*)(buffer + 2), (size_t)(line_size + 1)); // May I should not use it
+        memcpy(line->line, (offset > 0)? (char*)(buffer + 3) : (char*)(buffer), (size_t)(line_size)); // Maybe I should not use it
+        line->line[line_size - 1] = '-';
+        line->line[line_size] = '\0';
         line->length = line_size - 1;
         line->offset = offset + 3;
         line->type = NO_END;
@@ -425,7 +443,7 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
         
         if (curr->length == 0){
             wattron(windows[TEXT], A_REVERSE);
-            mvwprintw(windows[TEXT], i, 1, "END OF FILE REACHED");
+            mvwprintw(windows[TEXT], i, 1, "END OF FILE REACHED\0");
             wattroff(windows[TEXT], A_REVERSE);
             break;
         }
@@ -433,10 +451,7 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
         mvwprintw(windows[TEXT], i, 1, "%s", curr->line);
         mvwprintw(windows[LPAD], i, 1, "%d.", curr->chunk);
         #ifdef DEBUG
-        init_pair(1, COLOR_GREEN, COLOR_BLACK);
-        wattron(windows[RPAD], COLOR_PAIR(1));
         mvwprintw(windows[RPAD], i, 1, "%d", curr->length);
-        wattroff(windows[RPAD], COLOR_PAIR(1));
         #endif
         next = curr->next;
     }
