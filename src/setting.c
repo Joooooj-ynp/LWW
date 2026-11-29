@@ -2,7 +2,7 @@
     This module answer to the -s or --setting option. It reads the value passed from the command line and saves them in the confing file.
 
     Developped by Gioele Carlani.
-    Last update 25 November 2026 (version 0.0.0).
+    Last update 29 November 2026 (version 0.0.0).
 */
 
 #include "setting.h"
@@ -35,6 +35,7 @@ int setting(int argc, char** argv, int i, setting_t* settings){ // Answer the -s
 }
 
 int is_number(const char* s){                                   // Checks whether a string contains only digits.
+    if (s == NULL) return 0;
     if (*s == '\0') return 0;
     for (; *s; s++){
         if (!isdigit((unsigned char)*s)) return 0;

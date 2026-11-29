@@ -46,5 +46,7 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line);      
 line_t* c_line_t(const setting_t settings, const int fd);                                                // Allows to create a line_t node of the linked list.
 void reset_line_t(line_t* r_line, const setting_t settings);                                             // Reset the struct fields to the original value.
 line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* windows[], SCREEN* screen); // Prints the lines to the screen.
-void dll_clear(line_t* start, line_t* na_line, line_t* na2_line);                                        // Cleans the linked list holding the read text.
+void dll_clear(line_t* start, line_t* na_line);                                                          // Cleans the linked list holding the read text.
+off_t jump_to_line(const setting_t settings, const int line, line_t* na_line, int fd);                   // Saves in the offset, chunk, length and type of the line before the 
+                                                                                                         // one to start reading.
 #endif 

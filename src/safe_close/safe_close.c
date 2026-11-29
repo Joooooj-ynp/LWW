@@ -7,7 +7,7 @@
     The errors array should be updated with the standard message for each error in the program.
 
     Developped by Gioele Carlani.
-    Last update 19 November 2026 (version 0.0.2).
+    Last update 29 November 2026 (version 0.0.2).
 */
 
 #include "safe_close.h"
@@ -21,22 +21,22 @@
 #include <unistd.h>
 
 const char* errors[]={
-    "TEST ERROR: Not a real error but just a debug feature.\0",
-    "UKNOWN COMMAND: This command is not defined. Try checking --help.\0",
-    "ERROR: No argument was passed to the program. Try checking --help.\0",
-    "ERROR: The confing file is wrongly formatted please check the documentation.\0",
-    "ERROR: The number of lines should be an integer. Please check --help for more informations.\0",
-    "ERROR: The inline value should be either True (0r 1) or False (or 0). Please check --help for more informations.\0",
-    "ERROR: The line size should be an integer. Please check --help for more informations.\0",
-    "ERROR: The write buffer size should be an integer greater than (LINES)*(LINESIZE). Please check --help for more informations.\0"
-    "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
-    "ERROR: No filename was passed. Please check the --help for more informations.\0",
-    "ERROR: The number of lines should be at least 1.\0",
-    "ERROR: The number of character in a line should be at least 2.\0",
-    "ERROR: There was sa problem reading lines from the given file.\0",
-    "ERROR: The provided line number should be a positive integer.\0",
-    "ERROR: The given file has not enough lines to satisfy the from option.\0",
-    "UNKNOWN ERROR: This error is not defined in this module.\0"  
+/*0*/     "TEST ERROR: Not a real error but just a debug feature.\0",
+/*1*/     "UKNOWN COMMAND: This command is not defined. Try checking --help.\0",
+/*2*/     "ERROR: No argument was passed to the program. Try checking --help.\0",
+/*3*/     "ERROR: The confing file is wrongly formatted please check the documentation.\0",
+/*4*/     "ERROR: The number of lines should be an integer. Please check --help for more informations.\0",
+/*5*/     "ERROR: The inline value should be either True (0r 1) or False (or 0). Please check --help for more informations.\0",
+/*6*/     "ERROR: The line size should be an integer. Please check --help for more informations.\0",
+/*7*/     "ERROR: The write buffer size should be an integer greater than (LINES)*(LINESIZE). Please check --help for more informations.\0",
+/*8*/     "UKNOWN ATTRIBUTE: The attribute passed to the -s or --setting option is not defined. Please check the --help for more informations.\0",
+/*9*/     "ERROR: No filename was passed. Please check the --help for more informations.\0",
+/*10*/    "ERROR: The number of lines should be at least 1.\0",
+/*11*/    "ERROR: The number of character in a line should be at least 2.\0",
+/*12*/    "ERROR: There was sa problem reading lines from the given file.\0",
+/*13*/    "ERROR: The provided line number should be a positive integer.\0",
+/*14*/    "ERROR: The given file has not enough lines to satisfy the from option.\0",
+/*15*/    "UNKNOWN ERROR: This error is not defined in this module.\0"  
 };
 
 __attribute__((constructor))
@@ -109,24 +109,25 @@ void close_windows(){                                                         //
     // Elimination of opened windows if not null
     #ifdef READMODE
     #ifdef DEBUG
-    fprintf(stderr, "\n\n[SAFE_CLOSE] Starting the process of closing all windows...\n");
+    fprintf(stderr, "\n[SAFE_CLOSE] Starting the process of closing all windows...\n");
     #endif
     for (int i = 0; i < 7; i++) {
         if (windows[i] == NULL) continue;
-        #ifdef DEBUG
-        fprintf(stderr, "Removing window: %p (number %d)\n", windows[i], i);
-        #endif
         delwin(windows[i]);
+        #ifdef DEBUG
+        fprintf(stderr, "Removed window: %p (number %d)\n", windows[i], i);
+        #endif
         windows[i] = NULL;
     }
     
     if (screen != NULL){
-        #ifdef DEBUG
-        fprintf(stderr, "Removing screen: %p", screen);
-        #endif
         endwin();
         delscreen(screen);
+        #ifdef DEBUG
+        fprintf(stderr, "Removed screen: %p\n", screen);
+        #endif
         screen = NULL;
     }
+    fprintf(stderr, "\n\n");
     #endif
 }

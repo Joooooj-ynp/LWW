@@ -2,9 +2,8 @@
     This modules answers the -r or --read mode by opening and displaying a textual file passed by argument. 
 
     Developped by Gioele Carlani.
-    Last update 25 November 2026 (version 0.0.0).
+    Last update 29 November 2026 (version 0.0.0).
 */
-#define SIZE 512
 #include "read_mode.h"
 #include "safe_close/garbage.h"
 #include "safe_close/safe_close.h"
@@ -46,7 +45,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
 
     // Create the display
     ssize_t n_char = 0;
-    line_t *curr = NULL, *start = NULL, *na_line = NULL, *na2_line = NULL;
+    line_t *curr = NULL, *start = NULL, *na_line = NULL;
     screen = newterm(NULL, stdout, stdin); 
     if (screen == NULL) ncurses_error_exit("There was an error in read mode (while initializing ncurses)\0", fd);
 
@@ -66,37 +65,11 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
 
     // Reading from the file
     na_line = c_line_t(settings, fd);
-    na2_line = c_line_t(settings, fd);
     start = c_line_t(settings, fd);
-
-    int k = 0;
-    while (k < st_line){
-        ssize_t n_char = read_chunk(settings.line_size, fd, na_line);
-        
-        if (n_char == -1){ // Read error
-            system_error_exit("in read_mode (while reading the given file)\0", fd);
-        } else if (na_line->type == EOF_LINE){ // End of the file
-            user_error_exit("READ MODE", NE_LINES, fd);
-        }
-
-        if (na_line->type == NL_END) k++;
-
-        line_t *temp = na_line;
-        na_line = na2_line;
-        na2_line = temp;
-
-        reset_line_t(na_line, settings);
-
-        na_line->prev = na2_line;
-        na2_line->next = na_line;
-        na2_line->prev = NULL;
-    }
-
-    reset_line_t(na_line, settings);
-
-    na2_line->next = start;
-    start->prev = na2_line;
-    na2_line = NULL;
+    
+    if ((st_line != 0) && (jump_to_line(settings, st_line, na_line, fd) == (off_t)-1)) user_error_exit("read_mode (while jumping to the given line)\0", UNKNOWN, fd); // I need to check if this can happen
+    na_line->next = start;
+    start->prev = na_line;
 
     curr = start;
 
@@ -105,7 +78,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         
         if (n_char == -1){ // Read error
             system_error_exit("in read_mode (while reading the given file)\0", fd);
-        } else if (n_char == 0){ // End of the file
+        } else if (curr->type == EOF_LINE){ // End of the file
             curr->next = NULL;
             break;
         }
@@ -120,11 +93,10 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         }
     }
 
-    s_free(start->prev->line);
-    s_free(start->prev);
+    reset_line_t(na_line, settings);
     start->prev = NULL;
 
-    /* 
+    /* profiling 
     cbreak();
     noecho();
     keypad(stdscr, TRUE);
@@ -197,10 +169,9 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                     screen = NULL;
                 }
 
-                dll_clear(start, na_line, na2_line);
+                dll_clear(start, na_line);
                 start = NULL;
                 na_line = NULL;
-                na2_line = NULL;
                 // Closing the file
                 if (close(fd) == -1){
                     system_error_exit("in read_mode (while trying to close the given file)\0", -1);
@@ -212,7 +183,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
             case 'S':
             case KEY_DOWN: 
 
-                if (curr->length == 0) continue; // End of file reached
+                if (curr->type == EOF_LINE) continue; // End of file reached
 
                 if (curr->next == NULL){ // The next line has not been read yet
                     na_line->prev = curr;
@@ -223,7 +194,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                 
                 // Move start and eliminate line before
                 start = start->next;
-                na_line = start->prev;
+                na_line = (start->prev != NULL)? start->prev : c_line_t(settings, fd);
                 start->prev = NULL;
 
                 reset_line_t(na_line, settings);
@@ -249,7 +220,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
                 start = start->prev;
                 curr = update(settings, start, fd, windows, screen);
 
-                na_line = curr->next; 
+                na_line = (curr->next != NULL)? curr->next : c_line_t(settings,fd); 
                 curr->next = NULL;
 
                 reset_line_t(na_line, settings);
@@ -265,7 +236,8 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         wnoutrefresh(windows[FILENAME]);
         doupdate();
 
-    } */
+    } 
+    */
 
     for (int i = 0; i < 7; i++) {
         if (windows[i] == NULL) continue;
@@ -281,10 +253,9 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
 
 
     // Useless code (loke at the q switch option)
-    dll_clear(start, na_line, na2_line);
+    dll_clear(start, na_line);
     start = NULL;
     na_line = NULL;
-    na2_line = NULL;
     // Closing the file
     if (close(fd) == -1){
         system_error_exit("in read_mode (while trying to close the given file)\0", -1);
@@ -299,13 +270,18 @@ ssize_t read_chunk(const int line_size, const int fd, line_t* line){            
     ssize_t n_char = 0, char_read = 0;
 
     line->offset = (line->prev != NULL)? (line->prev->offset + line->prev->length) : 0;
-    if (line->offset!=0) line->offset = (line->prev->type == NO_END)? line->offset : line->offset + 1; // If the prev line ends with \n or space length doesn't count it
+    if (line->offset!=0 || line->prev->type==NL_END) line->offset = (line->prev->type == NO_END)? line->offset : line->offset + 1; // If the prev line ends with \n or space length doesn't count it
     line->chunk = (line->prev == NULL) ? 1 : ((line->prev->chunk) + 1);
 
     // I could use pread instead of the combination of lseek and read    
     if (lseek(fd, line->offset, SEEK_SET) == (off_t)-1) return -1;
     n_char = read(fd, line->line, (line_size + 1));
     if (n_char == -1) return -1;
+    if (n_char == 0){
+        line->type = EOF_LINE;
+        line->length = 0;
+        return 0;
+    }
 
     ssize_t index = 0, last_space = 0;
     for (index; index < n_char; index++){
@@ -321,7 +297,7 @@ ssize_t read_chunk(const int line_size, const int fd, line_t* line){            
 
         if (n_char < (line_size + 1)){ // End of file reached
             line->length = n_char;
-            line->type = EOF_LINE;
+            line->type = SP_END;
             return n_char;
         }
 
@@ -352,14 +328,14 @@ ssize_t read_chunk_ahead(const int line_size, const int fd, line_t* line){      
     ssize_t n_char = 0, char_read = 0;
     off_t offset = line->next->offset - (off_t)(line_size + 2);
     char buffer[line_size + 4];  // line + 1 character ahead + 1 after and \0
-    for (int i=0; i < (line_size + 4); i++) buffer[i] = 0;
+    memset(buffer, 0, (line_size + 4));
     line->chunk = line->next->chunk - 1; // Hopefully it does not go below zero
 
     if (offset < (off_t)0){
-        if (lseek(fd, 0, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)", fd);
+        if (lseek(fd, 0, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)\0", fd);
         n_char = read(fd, buffer, (size_t)(line_size + 2 + offset));
     } else {
-        if (lseek(fd, offset, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)", fd);
+        if (lseek(fd, offset, SEEK_SET) == (off_t) -1) system_error_exit("read_mode (while reading the given file)\0", fd);
         n_char = read(fd, buffer, (size_t)(line_size + 2));
     }
 
@@ -422,7 +398,7 @@ void reset_line_t(line_t* r_line, const setting_t settings){                    
     r_line->length = 0;
     r_line->chunk = 0;
     r_line->type = NO_TYPE;
-    for (int j = 0; j < (settings.line_size + 1); j++) r_line->line[j] = 0;
+    memset(r_line->line, 0, (settings.line_size + 1));
 }
 
 line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* windows[], SCREEN* screen){ // Prints the lines to the screen.
@@ -439,9 +415,9 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
     for (int i = 1; i <= settings.n_lines; i++){
         curr = next;
 
-        if (curr == NULL) user_error_exit("READ_MODE", NO_LINES, fd);
+        if (curr == NULL) user_error_exit("READ_MODE\0", NO_LINES, fd);
         
-        if (curr->length == 0){
+        if (curr->type == EOF_LINE){
             wattron(windows[TEXT], A_REVERSE);
             mvwprintw(windows[TEXT], i, 1, "END OF FILE REACHED\0");
             wattroff(windows[TEXT], A_REVERSE);
@@ -467,7 +443,7 @@ line_t* update(const setting_t settings, line_t* line, const int fd, WINDOW* win
     return curr;
 }
 
-void dll_clear(line_t* start, line_t* na_line, line_t* na2_line){                                        // Cleans the linked list holding the read text
+void dll_clear(line_t* start, line_t* na_line){                                        // Cleans the linked list holding the read text
     while (start->prev != NULL) start = start->prev;
 
     line_t* trash = NULL;
@@ -485,11 +461,63 @@ void dll_clear(line_t* start, line_t* na_line, line_t* na2_line){               
         s_free(na_line->line);
         s_free(na_line);
     }
+}
 
-    if (na2_line!=NULL){
-        na2_line->prev = NULL;
-        na2_line->next = NULL;
-        s_free(na2_line->line);
-        s_free(na2_line);
+off_t jump_to_line(const setting_t settings, const int line, line_t* na_line, int fd){                   // Saves in the offset, chunk, length and type of the line before the 
+                                                                                                         // one to start reading.
+    off_t offset = 0;
+    int word_size = 0, line_size = 0, 
+        chunk = 0, nl_lines = 0;
+    const int buffsize = (settings.line_size)*line; // I allocate a buffer of (LINESIZE)*(line), hopefully the lines ending in /n are smaller than this value.
+                                                    // probably I need to limit this dimension for memory consume reasons.                                               
+    char* buffer = (char*)s_calloc(buffsize, sizeof(char), fd);
+    while (nl_lines < line){
+        ssize_t n_char = read(fd, buffer, buffsize);
+
+        // checks on the read buffer
+        if (n_char == -1) system_error_exit("read_mode (while jumping to the given line)\0", fd);
+        else if (n_char == 0) user_error_exit("READ MODE\0", NE_LINES, fd);
+        posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL);
+        // dividing the buffer in lines
+        for (ssize_t i = 0; i < n_char; i++){
+            offset++; // Last unread value
+            switch(buffer[(long int)(i)]){
+                case ' ':
+                    if ((line_size + word_size) > settings.line_size){ // If the line is bigger then the line_size value
+                        chunk++;
+                        line_size = word_size + 1;
+                    } else {
+                        line_size += word_size + 1; // +1 for the space 
+                    }
+                    word_size = 0;
+                    break;
+                case '\n': // Line ending with \n, I update the values of chunk and nl_lines
+                    chunk++;
+                    nl_lines++;
+                    if (nl_lines >= line){ // Exit point we have found the last \n ending line before start reading
+                        posix_fadvise(fd, offset, 0, POSIX_FADV_NORMAL);
+                        s_free(buffer);
+                        na_line->chunk = chunk;
+                        na_line->length = (line_size + word_size);
+                        na_line->offset = offset - na_line->length - 1; // Last \n should not be counted
+                        na_line->type = NL_END;
+                        return offset;
+                    }
+                    line_size = 0;
+                    word_size = 0;
+                    break;
+                default: 
+                    word_size++;
+                    if (word_size >= settings.line_size){
+                        chunk++;
+                        line_size = 0;
+                        word_size = 1; // The last character goes in the next line
+                    }
+                    break;           
+            }
+        }
     }
+
+    s_free(buffer);
+    return -1; // Technically it shouldn't be able to reach this part of code 
 }

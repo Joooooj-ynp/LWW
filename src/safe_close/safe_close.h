@@ -21,7 +21,7 @@
 #define NO_LINES 12
 #define WRONG_FROM_LINE 13
 #define NE_LINES 14
-#define UKNOWN 15
+#define UNKNOWN 15
 
 // Errors array
 extern const char* errors[];
