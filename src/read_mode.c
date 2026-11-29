@@ -96,7 +96,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
     reset_line_t(na_line, settings);
     start->prev = NULL;
 
-    /* profiling 
+    /* profiling->*/
     cbreak();
     noecho();
     keypad(stdscr, TRUE);
@@ -237,7 +237,7 @@ int read_mode(setting_t settings, int argc, char** argv, int i){                
         doupdate();
 
     } 
-    */
+    /*<-profiling */
 
     for (int i = 0; i < 7; i++) {
         if (windows[i] == NULL) continue;
@@ -480,7 +480,14 @@ off_t jump_to_line(const setting_t settings, const int line, line_t* na_line, in
         posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL);
         // dividing the buffer in lines
         for (ssize_t i = 0; i < n_char; i++){
-            offset++; // Last unread value
+            ssize_t j = i; // Start of the word
+            for (; ((i < n_char && buffer[(long int)(i)]!=' ' && buffer[(long int)(i)]!='\n')); i++)offset++; // Last unread value
+            offset++; // I consider also the space and \n characters
+            word_size = (int)(i -j)%(settings.line_size - 1); // Dimension of the last word
+            chunk += (int)(i-j)/(settings.line_size -1); // Chunk read
+
+            if (n_char == i) continue;
+            
             switch(buffer[(long int)(i)]){
                 case ' ':
                     if ((line_size + word_size) > settings.line_size){ // If the line is bigger then the line_size value
@@ -506,14 +513,14 @@ off_t jump_to_line(const setting_t settings, const int line, line_t* na_line, in
                     line_size = 0;
                     word_size = 0;
                     break;
-                default: 
-                    word_size++;
-                    if (word_size >= settings.line_size){
-                        chunk++;
-                        line_size = 0;
-                        word_size = 1; // The last character goes in the next line
-                    }
-                    break;           
+                //default: 
+                //    word_size++;
+                //    if (word_size >= settings.line_size){
+                //        chunk++;
+                //        line_size = 0;
+                //        word_size = 1; // The last character goes in the next line
+                //    }
+                //    break;           
             }
         }
     }
