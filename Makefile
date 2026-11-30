@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -g3 -DEVAL -std=gnu11 -O0 
+CFLAGS = -g3 -DEVAL -std=gnu11 -O0
 DFLAGS = -fsanitize=address -D DEBUG 
 LDFLAGS = -lm -lncurses
 

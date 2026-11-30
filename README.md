@@ -29,6 +29,7 @@ The long-term goal is a simple, lightweight alternative to `nano` or `vim`. The 
 | `close` | close file descriptors, with error checking |
 | `exit` | centralised, clean termination through `s_exit` |
 | `errno` / `strerror` | system error reporting |
+| `posix_fadvise` | advise the kernel that the file be read in sequencial order (`POSIX_ADVISE_SEQUENTIAL`) and back to normal mode (`POSIX_ADVISE_NORMAL`)|
 | **ncurses** | terminal UI (`newterm`, `newwin`, `getch`, ...) |
 
 ---
@@ -56,10 +57,11 @@ make clean    # removes build/ and the executable
 
 ### Default build = debug build
 
-The default `CFLAGS` in the Makefile are meant for development:
+The default `CFLAGS` and `DFLAGS` in the Makefile are meant for development:
 
 ```make
-CFLAGS = -g3 -DEVAL -std=gnu11 -O0 -fsanitize=address -D DEBUG
+CFLAGS = -g3 -DEVAL -std=gnu11 -O0 
+DFLAGS = -fsanitize=address -D DEBUG
 ```
 
 This means that the default binary:
@@ -72,7 +74,14 @@ For a quieter, faster build, override the flags from the command line:
 
 ```bash
 make clean
-make CFLAGS="-std=gnu11 -O2 -Wall"
+make CFLAGS="-std=gnu11 -O2 -Wall" DFLAGS=""
+```
+
+or modify the make file:
+
+```make
+CFLAGS = -g3 -DEVAL -std=gnu11 -O2
+#DFLAGS = -fsanitize=address -D DEBUG 
 ```
 
 ### Before the first run
@@ -130,12 +139,13 @@ mkdir -p config
 
 ## Settings
 
-Settings are saved in `config/config.txt`, one `ATTRIBUTE VALUE` pair per line:
+Settings are saved in `config/config.txt`, one `ATTRIBUTE VALUE` pair per line (order doesn't mater, and if values are reapeted only the last one is taken as valid):
 
 ```text
 LINES 0
 INLINE 0
 LINESIZE 0
+WRITEBUFFER 0
 ```
 
 | Attribute | Values | Description |
@@ -143,6 +153,7 @@ LINESIZE 0
 | `LINES` | integer ≥ 0 | Number of lines displayed at once. `0` = adapt automatically to the terminal height. |
 | `LINESIZE` | integer ≥ 2 (or `0`) | Number of characters per line. `0` = adapt automatically to the terminal width. |
 | `INLINE` | `True`/`1` or `False`/`0` | Whether lines should be saved with a `\n` character. Parsed and stored already, but it will only take effect once the editing mode exists. |
+| `WRITEBUFFER` | integer ≥ (`LINES` * `LINESIZE`) or `0` | The number of character that are stored in memory before writing to file in write mode. `0` = adapt automatically to (`3` * `LINESIZE` * `LINES`). |
 
 If the config file does not exist, it is created with all values set to `0`.
 
@@ -161,6 +172,7 @@ If the config file does not exist, it is created with all values set to `0`.
 │   ├── help.c / help.h     # -h / --help message
 │   ├── setting.c / .h      # -s / --setting, config file reading and writing
 │   ├── read_mode.c / .h    # -r / --read, ncurses viewer and chunked file reading
+│   ├── write_mode.c / .h   # -w / --write, still in progress
 │   └── safe_close/
 │       ├── safe_close.c/.h # safe exit + centralised error handling
 │       └── garbage.c/.h    # stack of allocated pointers (s_malloc, s_calloc, s_realloc, s_free)
@@ -191,10 +203,13 @@ Done:
 - [x] Read mode with scrolling
 - [x] Safe memory and error handling
 - [x] README
+- [x] Improved performances for the from option 
 
 Planned (see also [`TODO`](TODO)):
 
 - [ ] **Read mode**
+  - [ ] Adjust the asymmetry of the lazy allocation algortithms
+  - [ ] Change the doubly linked list to a slinding window with an array of struct
   - [ ] Text selection and copy
   - [ ] Mouse support
   - [ ] Improve the use of ncurses (and check how much memory it takes)
